@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 · Paper Burn — Web Effects Lab</title>
+  <link rel="stylesheet" href="../shared.css" />
+  <style>
+    body { overflow: hidden; height: 100vh; background: #140c0a; }
+    .under {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; padding: 2rem;
+      background:
+        radial-gradient(circle at 72% 35%, rgba(234, 88, 12, 0.35), transparent 45%),
+        radial-gradient(circle at 25% 75%, rgba(185, 28, 28, 0.42), transparent 50%),
+        linear-gradient(135deg, #1b0a0a 0%, #450a0a 48%, #7c2d12 100%);
+    }
+    .under .kicker {
+      font-family: "JetBrains Mono", monospace; font-size: 0.78rem;
+      letter-spacing: 0.14em; text-transform: uppercase; color: #fed7aa; margin-bottom: 1rem;
+    }
+    .under h1 {
+      font-size: clamp(3rem, 9vw, 7rem); font-weight: 600; font-style: italic;
+      font-family: Georgia, serif; letter-spacing: -0.03em; color: #fff7ed; line-height: 0.98;
+    }
+    .under p {
+      margin-top: 1.25rem; color: #fdba74; font-size: 1.02rem; max-width: 460px;
+    }
+    canvas { position: fixed; inset: 0; z-index: 5; cursor: crosshair; }
+  </style>
+</head>
+<body>
+  <div class="demo-bar">
+    <a href="../">&larr; All Effects</a>
+    <span class="demo-title"><strong>01 / 10</strong> &middot; Paper Burn</span>
+    <div class="demo-actions">
+      <button id="burn-btn" type="button">Burn</button>
+      <button id="reset-btn" type="button">Reset</button>
+    </div>
+  </div>
+
+  <section class="under">
+    <span class="kicker">Next Chapter</span>
+    <h1>Move on.</h1>
+    <p>From outdated templates to sharp, unforgettable web experiences. Click Reset to ignite again from any corner.</p>
+  </section>
+
+  <canvas id="c"></canvas>
+
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const paper = document.createElement("canvas");
+    const pctx = paper.getContext("2d");
+    let w, h, burning = false, origin = { x: 0, y: 0 }, radius = 0, embers = [];
+
+    function drawPaper() {
+      paper.width = w; paper.height = h;
+      const g = pctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, "#f5ead4");
+      g.addColorStop(0.55, "#eadbbd");
+      g.addColorStop(1, "#dcc8a2");
+      pctx.fillStyle = g;
+      pctx.fillRect(0, 0, w, h);
+
+      // Subtle paper grain
+      for (let i = 0; i < 1800; i++) {
+        pctx.fillStyle = Math.random() > 0.5 ? "rgba(120,90,50,0.045)" : "rgba(255,250,235,0.08)";
+        pctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+
+      // Editorial old-page copy
+      pctx.fillStyle = "#5c4a32";
+      pctx.font = "500 13px Menlo, monospace";
+      pctx.fillText("ISSUE 01  ·  ARCHIVE  ·  CLICK ANYWHERE TO IGNITE", Math.max(40, w * 0.08), Math.max(120, h * 0.2));
+
+      pctx.fillStyle = "#2b1f12";
+      const fsize = Math.min(92, Math.max(42, w * 0.072));
+      pctx.font = `italic 600 ${fsize}px Georgia, serif`;
+      pctx.fillText("Dear old", Math.max(40, w * 0.08), h * 0.42);
+      pctx.fillText("website,", Math.max(40, w * 0.08), h * 0.42 + fsize * 1.04);
+
+      pctx.fillStyle = "#5c4a32";
+      pctx.font = "18px Georgia, serif";
+      pctx.fillText("It was good while it lasted.", Math.max(40, w * 0.08), h * 0.42 + fsize * 1.65);
+      pctx.fillText("We both knew this day would come.", Math.max(40, w * 0.08), h * 0.42 + fsize * 1.98);
+    }
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      origin = { x: w * 0.88, y: h * 0.82 };
+      drawPaper();
+    }
+
+    function startBurn(x, y) {
+      origin = { x, y };
+      burning = true;
+    }
+
+    function reset() {
+      burning = false;
+      radius = 0;
+      embers = [];
+      drawPaper();
+    }
+
+    function jaggedPath(cx, cy, r, t) {
+      ctx.beginPath();
+      const steps = 96;
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const n = Math.sin(a * 7 + t * 2) * 14 + Math.cos(a * 13 - t * 3) * 9 + Math.sin(a * 23) * 5;
+        const rr = Math.max(0, r + n);
+        const x = cx + Math.cos(a) * rr;
+        const y = cy + Math.sin(a) * rr;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    }
+
+    let t = 0;
+    function frame() {
+      requestAnimationFrame(frame);
+      t += 0.03;
+      ctx.clearRect(0, 0, w, h);
+
+      if (burning) {
+        const maxR = Math.hypot(w, h) * 1.15;
+        radius = Math.min(maxR, radius + Math.max(5.5, radius * 0.014));
+
+        // Spawn glowing embers along burn rim
+        for (let i = 0; i < 6; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const n = Math.sin(a * 7 + t * 2) * 14 + Math.cos(a * 13 - t * 3) * 9;
+          const ex = origin.x + Math.cos(a) * (radius + n);
+          const ey = origin.y + Math.sin(a) * (radius + n);
+          if (ex > -20 && ex < w + 20 && ey > -20 && ey < h + 20) {
+            embers.push({
+              x: ex, y: ey,
+              vx: (Math.random() - 0.5) * 1.4,
+              vy: -1.2 - Math.random() * 2.4,
+              life: 1,
+              size: 1.5 + Math.random() * 2.8
+            });
+          }
+        }
+      }
+
+      // Draw paper minus burn hole
+      ctx.save();
+      ctx.drawImage(paper, 0, 0);
+      if (radius > 0) {
+        // Charred dark rim
+        ctx.save();
+        ctx.globalCompositeOperation = "source-atop";
+        jaggedPath(origin.x, origin.y, radius + 24, t);
+        ctx.strokeStyle = "rgba(28, 15, 8, 0.9)";
+        ctx.lineWidth = 46;
+        ctx.stroke();
+
+        jaggedPath(origin.x, origin.y, radius + 8, t);
+        ctx.strokeStyle = "#f97316";
+        ctx.lineWidth = 10;
+        ctx.shadowColor = "#fb923c";
+        ctx.shadowBlur = 24;
+        ctx.stroke();
+
+        jaggedPath(origin.x, origin.y, radius + 2, t);
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+
+        // Cut out burned region
+        ctx.globalCompositeOperation = "destination-out";
+        jaggedPath(origin.x, origin.y, radius, t);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Update embers
+      embers = embers.filter((e) => e.life > 0.02);
+      for (const e of embers) {
+        e.x += e.vx + Math.sin(t * 2 + e.y * 0.04) * 0.4;
+        e.y += e.vy;
+        e.life -= 0.022;
+        ctx.fillStyle = e.life > 0.55 ? `rgba(254,240,138,${e.life})` : `rgba(249,115,22,${e.life})`;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.size * e.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!burning) startBurn(e.clientX, e.clientY);
+      else reset();
+    });
+    document.getElementById("burn-btn").onclick = () => startBurn(w * 0.85, h * 0.78);
+    document.getElementById("reset-btn").onclick = reset;
+    window.addEventListener("resize", resize);
+    resize();
+    setTimeout(() => startBurn(w * 0.82, h * 0.65), 650);
+    frame();
+  </script>
+</body>
+</html>
