@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 · Glass Shatter — Web Effects Lab</title>
+  <link rel="stylesheet" href="../shared.css" />
+  <style>
+    body { overflow: hidden; height: 100vh; background: #09090b; }
+    .reveal {
+      position: fixed; inset: 0;
+      display: grid; place-items: center; text-align: center; padding: 2rem;
+      background: radial-gradient(circle at 50% 45%, #1c1917, #09090b 68%);
+    }
+    .reveal h1 {
+      font-size: clamp(2.8rem, 8vw, 6.5rem); font-family: Georgia, serif;
+      font-style: italic; font-weight: 500; color: #fafafa;
+    }
+    .reveal p { color: #a1a1aa; margin-top: 1rem; font-size: 0.98rem; }
+    canvas { position: fixed; inset: 0; z-index: 5; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="demo-bar">
+    <a href="../">&larr; All Effects</a>
+    <span class="demo-title"><strong>03 / 10</strong> &middot; Glass Shatter</span>
+    <div class="demo-actions">
+      <button id="shatter-btn" type="button">Shatter</button>
+      <button id="reset-btn" type="button">Reset</button>
+    </div>
+  </div>
+
+  <section class="reveal">
+    <div>
+      <h1>Broken clean.</h1>
+      <p>Click Reset to restore the glass pane and shatter from another impact point.</p>
+    </div>
+  </section>
+
+  <canvas id="c"></canvas>
+
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const pane = document.createElement("canvas");
+    const pctx = pane.getContext("2d");
+    let w, h, shards = [], shattered = false;
+
+    function drawPane() {
+      pane.width = w; pane.height = h;
+      // 3-panel bold editorial glass backdrop
+      const cols = ["#1d4ed8", "#15803d", "#b91c1c"];
+      cols.forEach((c, i) => {
+        pctx.fillStyle = c;
+        pctx.fillRect((w / 3) * i, 0, w / 3 + 1, h);
+      });
+      // Soft architectural spheres
+      const orbs = ["#facc15", "#e2e8f0", "#fb923c"];
+      orbs.forEach((c, i) => {
+        pctx.fillStyle = c;
+        pctx.beginPath();
+        pctx.arc((w / 3) * i + w / 6, h * 0.52, Math.min(w, h) * 0.14, 0, Math.PI * 2);
+        pctx.fill();
+      });
+      pctx.fillStyle = "rgba(0,0,0,0.22)";
+      pctx.fillRect(0, 0, w, h);
+
+      pctx.fillStyle = "#ffffff";
+      pctx.textAlign = "center";
+      pctx.font = `italic 600 ${Math.min(110, w * 0.1)}px Georgia, serif`;
+      pctx.fillText("Do not", w / 2, h * 0.45);
+      pctx.fillText("touch.", w / 2, h * 0.45 + Math.min(104, w * 0.095));
+      pctx.font = "500 13px Menlo, monospace";
+      pctx.fillStyle = "rgba(255,255,255,0.85)";
+      pctx.fillText("CLICK ANYWHERE TO SHATTER", w / 2, h * 0.8);
+    }
+
+    function shatter(cx, cy) {
+      if (shattered) return;
+      shattered = true;
+      shards = [];
+      const rays = 18;
+      const rings = 4;
+      const maxR = Math.hypot(w, h);
+      const angles = Array.from({ length: rays }, (_, i) => (i / rays) * Math.PI * 2 + (Math.random() - 0.5) * 0.2);
+
+      for (let r = 0; r < rings; r++) {
+        const r1 = r === 0 ? 0 : (r / rings) * maxR * 0.68;
+        const r2 = r === rings - 1 ? maxR * 1.15 : ((r + 1) / rings) * maxR * 0.68;
+        for (let i = 0; i < rays; i++) {
+          const a1 = angles[i];
+          const a2 = angles[(i + 1) % rays];
+          const pts = [
+            { x: cx + Math.cos(a1) * r1, y: cy + Math.sin(a1) * r1 },
+            { x: cx + Math.cos(a2) * r1, y: cy + Math.sin(a2) * r1 },
+            { x: cx + Math.cos(a2) * r2, y: cy + Math.sin(a2) * r2 },
+            { x: cx + Math.cos(a1) * r2, y: cy + Math.sin(a1) * r2 }
+          ];
+          const mx = pts.reduce((s, p) => s + p.x, 0) / 4;
+          const my = pts.reduce((s, p) => s + p.y, 0) / 4;
+          const dx = mx - cx;
+          const dy = my - cy;
+          const d = Math.max(1, Math.hypot(dx, dy));
+          const speed = (2.5 + Math.random() * 5.5) * (1 - Math.min(0.6, d / maxR));
+          shards.push({
+            pts, mx, my,
+            ox: 0, oy: 0,
+            vx: (dx / d) * speed,
+            vy: (dy / d) * speed - Math.random() * 2.5,
+            rot: 0,
+            vrot: (Math.random() - 0.5) * 0.14,
+            delay: Math.floor(d / 160),
+            alpha: 1
+          });
+        }
+      }
+    }
+
+    function reset() {
+      shattered = false;
+      shards = [];
+      drawPane();
+    }
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      reset();
+    }
+
+    function frame() {
+      requestAnimationFrame(frame);
+      ctx.clearRect(0, 0, w, h);
+      if (!shattered) {
+        ctx.drawImage(pane, 0, 0);
+        return;
+      }
+      for (const s of shards) {
+        if (s.delay > 0) { s.delay--; }
+        else {
+          s.vy += 0.42;
+          s.ox += s.vx;
+          s.oy += s.vy;
+          s.rot += s.vrot;
+          s.alpha = Math.max(0, s.alpha - 0.008);
+        }
+        if (s.alpha <= 0.01) continue;
+        ctx.save();
+        ctx.globalAlpha = s.alpha;
+        ctx.translate(s.mx + s.ox, s.my + s.oy);
+        ctx.rotate(s.rot);
+        ctx.translate(-s.mx, -s.my);
+        ctx.beginPath();
+        s.pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.save();
+        ctx.clip();
+        ctx.drawImage(pane, 0, 0);
+        ctx.restore();
+        ctx.strokeStyle = "rgba(255,255,255,0.65)";
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!shattered) shatter(e.clientX, e.clientY);
+      else reset();
+    });
+    document.getElementById("shatter-btn").onclick = () => shatter(w * 0.5, h * 0.5);
+    document.getElementById("reset-btn").onclick = reset;
+    window.addEventListener("resize", resize);
+    resize();
+    frame();
+  </script>
+</body>
+</html>
