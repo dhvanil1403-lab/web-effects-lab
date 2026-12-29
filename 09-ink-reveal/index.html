@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>09 · Ink Reveal — Web Effects Lab</title>
+  <link rel="stylesheet" href="../shared.css" />
+  <style>
+    body { overflow: hidden; height: 100vh; background: #09090b; }
+    .under {
+      position: fixed; inset: 0;
+      display: grid; place-items: center; text-align: center; padding: 2rem;
+      background:
+        radial-gradient(circle at 30% 35%, #38bdf8, transparent 48%),
+        radial-gradient(circle at 75% 65%, #f59e0b, transparent 48%),
+        linear-gradient(135deg, #0c4a6e 0%, #312e81 55%, #831843 100%);
+    }
+    .under h1 {
+      font-family: Georgia, serif; font-style: italic; font-weight: 500;
+      font-size: clamp(3rem, 9vw, 6.8rem); color: #ffffff;
+    }
+    .under p { color: rgba(255,255,255,0.85); margin-top: 0.75rem; font-size: 1rem; }
+    canvas { position: fixed; inset: 0; z-index: 5; cursor: crosshair; touch-action: none; }
+  </style>
+</head>
+<body>
+  <div class="demo-bar">
+    <a href="../">&larr; All Effects</a>
+    <span class="demo-title"><strong>09 / 10</strong> &middot; Ink Reveal</span>
+    <div class="demo-actions">
+      <button id="reveal-btn" type="button">Reveal all</button>
+      <button id="reset-btn" type="button">Reset</button>
+    </div>
+  </div>
+
+  <section class="under">
+    <div>
+      <h1>Look closer.</h1>
+      <p>The hidden canvas beneath the ink layer is fully revealed.</p>
+    </div>
+  </section>
+
+  <canvas id="c"></canvas>
+
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    let w, h, last = null;
+
+    function fillTop() {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "#18181b";
+      ctx.fillRect(0, 0, w, h);
+
+      // Minimal monochrome eye/iris graphic on top
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, 70 + i * 48, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#fafafa";
+      ctx.textAlign = "center";
+      ctx.font = `italic 600 ${Math.min(84, w * 0.08)}px Georgia, serif`;
+      ctx.fillText("Look closer.", w / 2, h / 2 + 18);
+      ctx.fillStyle = "#71717a";
+      ctx.font = "500 13px Menlo, monospace";
+      ctx.fillText("MOVE CURSOR TO BRUSH AWAY THE INK", w / 2, h / 2 + 74);
+    }
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      fillTop();
+    }
+
+    function brush(x, y) {
+      ctx.globalCompositeOperation = "destination-out";
+      const r = 48 + Math.random() * 24;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      // Organic ink splatter droplets
+      for (let i = 0; i < 5; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const d = r * (0.85 + Math.random() * 0.75);
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 4 + Math.random() * 11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (last) {
+        ctx.lineWidth = r * 1.35;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+      last = { x, y };
+    }
+
+    canvas.addEventListener("pointermove", (e) => brush(e.clientX, e.clientY));
+    canvas.addEventListener("pointerleave", () => { last = null; });
+    document.getElementById("reset-btn").onclick = () => { last = null; fillTop(); };
+    document.getElementById("reveal-btn").onclick = () => ctx.clearRect(0, 0, w, h);
+    window.addEventListener("resize", resize);
+    resize();
+  </script>
+</body>
+</html>
