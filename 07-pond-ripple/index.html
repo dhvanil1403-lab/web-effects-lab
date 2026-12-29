@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>07 · Pond Ripple — Web Effects Lab</title>
+  <link rel="stylesheet" href="../shared.css" />
+  <style>
+    body { overflow: hidden; height: 100vh; background: #0c3b3d; }
+    canvas { display: block; width: 100vw; height: 100vh; cursor: pointer; }
+    .copy {
+      position: fixed; inset: 0; display: grid; place-items: center;
+      pointer-events: none; z-index: 4; text-align: center; padding: 2rem;
+    }
+    .copy h1 {
+      font-family: Georgia, serif; font-style: italic; font-weight: 500;
+      font-size: clamp(3.2rem, 10vw, 7rem); color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+    }
+    .copy p {
+      font-family: "JetBrains Mono", monospace; font-size: 0.78rem;
+      color: rgba(226, 232, 240, 0.78); margin-top: 0.65rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-bar">
+    <a href="../">&larr; All Effects</a>
+    <span class="demo-title"><strong>07 / 10</strong> &middot; Pond Ripple</span>
+    <div class="demo-actions">
+      <button id="drop-btn" type="button">Raindrop</button>
+    </div>
+  </div>
+
+  <div class="copy">
+    <div>
+      <h1>Slow down.</h1>
+      <p>Move or click anywhere to ripple the water</p>
+    </div>
+  </div>
+  <canvas id="c"></canvas>
+
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    let w, h, ripples = [], lastSpawn = 0;
+
+    const koi = [
+      { x: 0.2, y: 0.4, angle: 0.3, speed: 0.85, color: "#ea580c", size: 22 },
+      { x: 0.72, y: 0.58, angle: -2.4, speed: 0.7, color: "#f8fafc", size: 19 },
+      { x: 0.55, y: 0.32, angle: 1.9, speed: 0.62, color: "#fb923c", size: 17 }
+    ];
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+
+    function addRipple(x, y, maxR = 220) {
+      ripples.push({ x, y, r: 4, maxR, alpha: 0.72 });
+      ripples.push({ x, y, r: -14, maxR: maxR * 0.82, alpha: 0.45 });
+    }
+
+    function drawKoi(f, t) {
+      f.angle += Math.sin(t * 0.7 + f.size) * 0.008;
+      f.x += Math.cos(f.angle) * f.speed / Math.max(w, 600);
+      f.y += Math.sin(f.angle) * f.speed / Math.max(h, 600);
+      if (f.x < -0.1) f.x = 1.1; if (f.x > 1.1) f.x = -0.1;
+      if (f.y < -0.1) f.y = 1.1; if (f.y > 1.1) f.y = -0.1;
+
+      const px = f.x * w, py = f.y * h;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(f.angle);
+      const wag = Math.sin(t * 5 + f.size) * 6;
+      // Soft shadow beneath fish
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(-4, 14, f.size * 1.4, f.size * 0.45, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Tail
+      ctx.fillStyle = f.color;
+      ctx.beginPath();
+      ctx.moveTo(-f.size * 1.1, 0);
+      ctx.quadraticCurveTo(-f.size * 2, wag, -f.size * 2.35, -8 + wag);
+      ctx.lineTo(-f.size * 2.35, 8 + wag);
+      ctx.closePath();
+      ctx.fill();
+      // Body
+      ctx.beginPath();
+      ctx.ellipse(0, 0, f.size * 1.45, f.size * 0.48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    let t = 0;
+    function frame() {
+      requestAnimationFrame(frame);
+      t += 0.016;
+      const g = ctx.createRadialGradient(w * 0.5, h * 0.4, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+      g.addColorStop(0, "#155e63");
+      g.addColorStop(0.6, "#0d4447");
+      g.addColorStop(1, "#08292b");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      koi.forEach((f) => drawKoi(f, t));
+
+      // Draw expanding concentric water ripples
+      ripples = ripples.filter((r) => r.alpha > 0.01);
+      for (const r of ripples) {
+        r.r += 2.3;
+        if (r.r <= 0) continue;
+        r.alpha *= 0.972;
+        ctx.strokeStyle = `rgba(224, 247, 250, ${r.alpha})`;
+        ctx.lineWidth = Math.max(0.7, 2.2 * r.alpha);
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    window.addEventListener("pointermove", (e) => {
+      const now = performance.now();
+      if (now - lastSpawn > 95) {
+        addRipple(e.clientX, e.clientY, 150);
+        lastSpawn = now;
+      }
+    });
+    window.addEventListener("pointerdown", (e) => addRipple(e.clientX, e.clientY, 280));
+    document.getElementById("drop-btn").onclick = () => addRipple(w * (0.25 + Math.random() * 0.5), h * (0.25 + Math.random() * 0.5), 320);
+    window.addEventListener("resize", resize);
+    resize();
+    addRipple(w * 0.5, h * 0.5, 280);
+    frame();
+  </script>
+</body>
+</html>
