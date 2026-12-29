@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>08 · Portal Zoom — Web Effects Lab</title>
+  <link rel="stylesheet" href="../shared.css" />
+  <style>
+    body { height: 340vh; background: #09090b; }
+    .viewport {
+      position: fixed; inset: 0; overflow: hidden;
+      display: grid; place-items: center;
+    }
+    .world {
+      position: absolute; inset: 0;
+      display: grid; place-items: center;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(251, 146, 60, 0.55), transparent 38%),
+        linear-gradient(180deg, #1e1b4b 0%, #581c87 38%, #be123c 72%, #f97316 100%);
+      transform-origin: center center;
+    }
+    .world h2 {
+      font-family: Georgia, serif; font-style: italic; font-weight: 500;
+      font-size: clamp(2.4rem, 6vw, 4.5rem); color: #fff7ed;
+      margin-top: -12vh;
+      text-align: center;
+    }
+    .monument {
+      position: absolute; bottom: 0; width: 100%; height: 42vh; pointer-events: none;
+    }
+    .frame {
+      position: fixed; inset: 0; z-index: 6; pointer-events: none;
+      display: grid; place-items: center;
+      transform-origin: center center;
+    }
+    .arch-cut {
+      width: min(320px, 68vw); height: min(440px, 64vh);
+      border-radius: 180px 180px 12px 12px;
+      box-shadow: 0 0 0 200vmax #09090b;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .label {
+      position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%);
+      z-index: 10; font-family: "JetBrains Mono", monospace; font-size: 0.74rem;
+      color: #e4e4e7; letter-spacing: 0.08em; text-transform: uppercase;
+      background: rgba(9, 9, 11, 0.65); padding: 0.35rem 0.85rem; border-radius: 99px;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-bar">
+    <a href="../">&larr; All Effects</a>
+    <span class="demo-title"><strong>08 / 10</strong> &middot; Portal Zoom</span>
+    <div class="demo-actions">
+      <button id="enter-btn" type="button">Enter portal</button>
+      <button id="exit-btn" type="button">Reset</button>
+    </div>
+  </div>
+
+  <div class="viewport">
+    <div class="world" id="world">
+      <h2 id="title">Step inside.</h2>
+      <svg class="monument" viewBox="0 0 1200 320" preserveAspectRatio="none">
+        <path d="M0,320 L0,255 L260,255 L260,180 L285,180 L285,255 L420,255 L420,175 Q600,15 780,175 L780,255 L915,255 L915,180 L940,180 L940,255 L1200,255 L1200,320 Z" fill="#0f0719"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="frame" id="frame">
+    <div class="arch-cut"></div>
+  </div>
+
+  <div class="label" id="label">Scroll to zoom through portal &darr;</div>
+
+  <script>
+    const frame = document.getElementById("frame");
+    const world = document.getElementById("world");
+    const title = document.getElementById("title");
+    const label = document.getElementById("label");
+
+    function update() {
+      const max = Math.max(1, document.body.scrollHeight - window.innerHeight);
+      const p = Math.min(1, Math.max(0, window.scrollY / max));
+      const frameScale = 1 + Math.pow(p, 1.55) * 9.5;
+      frame.style.transform = `scale(${frameScale.toFixed(3)})`;
+      frame.style.opacity = String(Math.max(0, 1 - Math.max(0, p - 0.72) * 3.6));
+
+      const worldScale = 0.88 + p * 0.42;
+      world.style.transform = `scale(${worldScale.toFixed(3)})`;
+      title.style.opacity = String(Math.min(1, p * 1.9));
+      title.style.transform = `translateY(${(1 - p) * 24}px)`;
+      label.textContent = p > 0.88 ? "Inside the portal · 100%" : `Scroll to zoom · ${Math.round(p * 100)}%`;
+    }
+
+    document.getElementById("enter-btn").onclick = () => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    document.getElementById("exit-btn").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+  </script>
+</body>
+</html>
