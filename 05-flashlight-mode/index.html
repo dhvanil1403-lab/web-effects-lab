@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>05 · Flashlight Mode — Web Effects Lab</title>
+  <link rel="stylesheet" href="../shared.css" />
+  <style>
+    body { overflow: hidden; height: 100vh; background: #050507; }
+    .scene {
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(circle at 72% 44%, #f59e0b2e, transparent 40%),
+        radial-gradient(circle at 28% 60%, #e4e4e714, transparent 45%),
+        linear-gradient(145deg, #27221d 0%, #1c1917 55%, #0c0a09 100%);
+      padding: 6rem 8vw;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2.5rem;
+      align-content: center;
+    }
+    .clue {
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      padding: 1.75rem;
+      border-radius: 10px;
+      background: rgba(255, 248, 230, 0.04);
+    }
+    .clue .n {
+      font-family: "JetBrains Mono", monospace; font-size: 0.72rem;
+      color: #f59e0b; letter-spacing: 0.1em; margin-bottom: 0.6rem;
+    }
+    .clue h2 { font-family: Georgia, serif; font-size: 1.75rem; color: #fef3c7; margin-bottom: 0.5rem; }
+    .clue p { color: #d6d3d1; font-size: 0.92rem; line-height: 1.6; }
+    .hero-clue { grid-column: 1 / -1; text-align: center; margin-bottom: 1rem; }
+    .hero-clue h1 {
+      font-family: Georgia, serif; font-style: italic; font-size: clamp(3.2rem, 9vw, 7rem);
+      color: #fffbeb; letter-spacing: -0.03em;
+    }
+    .darkness {
+      position: fixed; inset: 0; z-index: 20; pointer-events: none;
+      background: radial-gradient(
+        circle var(--r, 175px) at var(--x, 50%) var(--y, 50%),
+        rgba(255, 224, 150, 0.08) 0%,
+        rgba(5, 5, 7, 0.78) 62%,
+        rgba(5, 5, 7, 0.985) 100%
+      );
+      transition: opacity 0.25s ease;
+    }
+    body.lights-on .darkness { opacity: 0; }
+    @media (max-width: 780px) { .scene { grid-template-columns: 1fr; padding: 5rem 1.5rem; } }
+  </style>
+</head>
+<body>
+  <div class="demo-bar">
+    <a href="../">&larr; All Effects</a>
+    <span class="demo-title"><strong>05 / 10</strong> &middot; Flashlight Mode</span>
+    <div class="demo-actions">
+      <button id="beam-btn" type="button">Wide beam</button>
+      <button id="light-btn" type="button">Lights on</button>
+    </div>
+  </div>
+
+  <main class="scene">
+    <div class="hero-clue">
+      <h1>Who's there?</h1>
+    </div>
+    <article class="clue">
+      <div class="n">CLUE 01</div>
+      <h2>Move slowly.</h2>
+      <p>Your cursor becomes a warm directional torch revealing details hidden in complete darkness.</p>
+    </article>
+    <article class="clue">
+      <div class="n">CLUE 02</div>
+      <h2>Pure CSS mask.</h2>
+      <p>Zero WebGL needed — just two CSS custom properties updated smoothly inside a pointer listener.</p>
+    </article>
+    <article class="clue">
+      <div class="n">CLUE 03</div>
+      <h2>Found it.</h2>
+      <p>Click "Wide beam" to expand the spotlight radius or "Lights on" to reveal the entire room.</p>
+    </article>
+  </main>
+
+  <div class="darkness" id="darkness"></div>
+
+  <script>
+    const d = document.getElementById("darkness");
+    let wide = false;
+    function move(x, y) {
+      d.style.setProperty("--x", x + "px");
+      d.style.setProperty("--y", y + "px");
+    }
+    window.addEventListener("pointermove", (e) => move(e.clientX, e.clientY));
+    move(window.innerWidth * 0.5, window.innerHeight * 0.45);
+    document.getElementById("beam-btn").onclick = (e) => {
+      wide = !wide;
+      d.style.setProperty("--r", wide ? "310px" : "175px");
+      e.target.textContent = wide ? "Narrow beam" : "Wide beam";
+    };
+    document.getElementById("light-btn").onclick = (e) => {
+      const on = document.body.classList.toggle("lights-on");
+      e.target.textContent = on ? "Lights off" : "Lights on";
+    };
+  </script>
+</body>
+</html>
