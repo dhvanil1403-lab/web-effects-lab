@@ -4,205 +4,660 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>01 · Paper Burn — Web Effects Lab</title>
-  <link rel="stylesheet" href="../shared.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,300;1,400;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
   <style>
-    body { overflow: hidden; height: 100vh; background: #140c0a; }
-    .under {
-      position: fixed; inset: 0;
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      text-align: center; padding: 2rem;
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #6e0404;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Revealed Page Underneath: AAG Dance Company */
+    .aag-page {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      background: #780505;
+    }
+
+    .aag-photo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      transform: scale(1.055);
+      filter: contrast(1.05) saturate(1.08);
+      transition: transform 5.5s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+
+    body.burning .aag-photo,
+    body.revealed .aag-photo {
+      transform: scale(1.005);
+    }
+
+    .aag-vignette {
+      position: absolute;
+      inset: 0;
       background:
-        radial-gradient(circle at 72% 35%, rgba(234, 88, 12, 0.35), transparent 45%),
-        radial-gradient(circle at 25% 75%, rgba(185, 28, 28, 0.42), transparent 50%),
-        linear-gradient(135deg, #1b0a0a 0%, #450a0a 48%, #7c2d12 100%);
+        linear-gradient(180deg, rgba(82, 3, 3, 0.44) 0%, rgba(120, 5, 5, 0.0) 24%, rgba(120, 5, 5, 0.0) 70%, rgba(68, 2, 2, 0.48) 100%),
+        linear-gradient(90deg, rgba(96, 4, 4, 0.36) 0%, rgba(96, 4, 4, 0.0) 42%);
+      pointer-events: none;
     }
-    .under .kicker {
-      font-family: "JetBrains Mono", monospace; font-size: 0.78rem;
-      letter-spacing: 0.14em; text-transform: uppercase; color: #fed7aa; margin-bottom: 1rem;
+
+    .aag-nav {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: clamp(22px, 4.2vh, 42px) clamp(24px, 4.5vw, 64px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 2;
     }
-    .under h1 {
-      font-size: clamp(3rem, 9vw, 7rem); font-weight: 600; font-style: italic;
-      font-family: Georgia, serif; letter-spacing: -0.03em; color: #fff7ed; line-height: 0.98;
+
+    .aag-brand {
+      font-family: "Inter", sans-serif;
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: #f8ece6;
     }
-    .under p {
-      margin-top: 1.25rem; color: #fdba74; font-size: 1.02rem; max-width: 460px;
+
+    .aag-links {
+      display: flex;
+      align-items: center;
+      gap: clamp(18px, 2.4vw, 32px);
     }
-    canvas { position: fixed; inset: 0; z-index: 5; cursor: crosshair; }
+
+    .aag-links a {
+      font-family: "Inter", sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      color: rgba(255, 240, 234, 0.9);
+      text-decoration: none;
+      transition: color 0.18s ease;
+    }
+
+    .aag-links a:hover {
+      color: #ffffff;
+    }
+
+    .aag-headline {
+      position: absolute;
+      left: clamp(24px, 4.5vw, 64px);
+      bottom: clamp(22px, 5.2vh, 52px);
+      z-index: 2;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(4.2rem, 9.2vw, 8.2rem);
+      line-height: 0.88;
+      letter-spacing: -0.02em;
+      color: #fff9f5;
+      text-shadow: 0 6px 28px rgba(55, 2, 2, 0.28);
+    }
+
+    /* WebGL Burning Parchment Canvas Overlay */
+    #burn-gl {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 5;
+      cursor: pointer;
+    }
+
+    #burn-gl.done {
+      pointer-events: none;
+    }
+
+    /* Minimal unobtrusive lab controls (top-center) */
+    .lab-pill {
+      position: fixed;
+      top: clamp(14px, 2.6vh, 24px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(20, 14, 12, 0.48);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      opacity: 0.52;
+      transition: opacity 0.22s ease, background 0.22s ease;
+    }
+
+    body.revealed .lab-pill,
+    .lab-pill:hover {
+      opacity: 1;
+      background: rgba(20, 14, 12, 0.86);
+    }
+
+    .lab-pill a,
+    .lab-pill button {
+      background: none;
+      border: none;
+      color: #f5ebe6;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      text-decoration: none;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .lab-pill a:hover,
+    .lab-pill button:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .lab-sep {
+      width: 1px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.18);
+    }
   </style>
 </head>
 <body>
-  <div class="demo-bar">
-    <a href="../">&larr; All Effects</a>
-    <span class="demo-title"><strong>01 / 10</strong> &middot; Paper Burn</span>
-    <div class="demo-actions">
-      <button id="burn-btn" type="button">Burn</button>
-      <button id="reset-btn" type="button">Reset</button>
-    </div>
-  </div>
+  <!-- Layer 1 (Underneath): AAG Contemporary Dance Page -->
+  <section class="aag-page" id="aag-page">
+    <img class="aag-photo" src="./dancer.jpg" alt="Dancer in flowing cream dress on crimson stage" />
+    <div class="aag-vignette"></div>
 
-  <section class="under">
-    <span class="kicker">Next Chapter</span>
-    <h1>Move on.</h1>
-    <p>From outdated templates to sharp, unforgettable web experiences. Click Reset to ignite again from any corner.</p>
+    <header class="aag-nav">
+      <span class="aag-brand">AAG</span>
+      <nav class="aag-links" aria-label="AAG navigation">
+        <a href="#shows" onclick="return false">Shows</a>
+        <a href="#company" onclick="return false">Company</a>
+        <a href="#tickets" onclick="return false">Tickets</a>
+      </nav>
+    </header>
+
+    <h1 class="aag-headline">Move.</h1>
   </section>
 
-  <canvas id="c"></canvas>
+  <!-- Layer 2 (Top): WebGL Burning "Khat" Parchment Page -->
+  <canvas id="burn-gl" aria-label="Interactive burning paper transition"></canvas>
+
+  <!-- Discreet Replay / Back Pill -->
+  <div class="lab-pill">
+    <a href="../">&larr; 1/10</a>
+    <span class="lab-sep"></span>
+    <button type="button" id="replay-btn">Replay burn &#8634;</button>
+  </div>
 
   <script>
-    const canvas = document.getElementById("c");
-    const ctx = canvas.getContext("2d");
-    const paper = document.createElement("canvas");
-    const pctx = paper.getContext("2d");
-    let w, h, burning = false, origin = { x: 0, y: 0 }, radius = 0, embers = [];
+    (function () {
+      const canvas = document.getElementById("burn-gl");
+      const gl =
+        canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true }) ||
+        canvas.getContext("experimental-webgl", { alpha: true, premultipliedAlpha: true });
 
-    function drawPaper() {
-      paper.width = w; paper.height = h;
-      const g = pctx.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, "#f5ead4");
-      g.addColorStop(0.55, "#eadbbd");
-      g.addColorStop(1, "#dcc8a2");
-      pctx.fillStyle = g;
-      pctx.fillRect(0, 0, w, h);
+      if (!gl) return;
 
-      // Subtle paper grain
-      for (let i = 0; i < 1800; i++) {
-        pctx.fillStyle = Math.random() > 0.5 ? "rgba(120,90,50,0.045)" : "rgba(255,250,235,0.08)";
-        pctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      const paperCanvas = document.createElement("canvas");
+      const pctx = paperCanvas.getContext("2d");
+
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let vw = window.innerWidth;
+      let vh = window.innerHeight;
+
+      function renderParchmentTexture() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        vw = window.innerWidth;
+        vh = window.innerHeight;
+
+        paperCanvas.width = Math.round(vw * dpr);
+        paperCanvas.height = Math.round(vh * dpr);
+
+        pctx.save();
+        pctx.scale(dpr, dpr);
+
+        const bgGrad = pctx.createRadialGradient(
+          vw * 0.34, vh * 0.38, Math.min(vw, vh) * 0.08,
+          vw * 0.5, vh * 0.5, Math.hypot(vw, vh) * 0.72
+        );
+        bgGrad.addColorStop(0.0, "#f3e9d2");
+        bgGrad.addColorStop(0.56, "#eadbc0");
+        bgGrad.addColorStop(1.0, "#d5c09b");
+        pctx.fillStyle = bgGrad;
+        pctx.fillRect(0, 0, vw, vh);
+
+        const grainCount = Math.min(4200, Math.floor((vw * vh) / 320));
+        for (let i = 0; i < grainCount; i++) {
+          pctx.fillStyle =
+            i % 2 === 0 ? "rgba(115, 86, 48, 0.024)" : "rgba(255, 250, 238, 0.045)";
+          pctx.fillRect(Math.random() * vw, Math.random() * vh, 1.4, 1.4);
+        }
+
+        const padX = Math.min(64, Math.max(24, vw * 0.045));
+        const navY = Math.min(42, Math.max(22, vh * 0.042)) + 11;
+
+        pctx.fillStyle = "#1f1a15";
+        pctx.textAlign = "left";
+        pctx.textBaseline = "alphabetic";
+        pctx.font = '500 14.5px "Inter", -apple-system, sans-serif';
+        pctx.fillText("Khat", padX, navY);
+
+        pctx.fillStyle = "#3b3228";
+        pctx.font = '400 14px "Inter", -apple-system, sans-serif';
+        const gap = Math.min(32, Math.max(18, vw * 0.024));
+        const items = ["Letters", "Archive", "Write"];
+        let rightCursor = vw - padX;
+        pctx.textAlign = "right";
+        for (let i = items.length - 1; i >= 0; i--) {
+          pctx.fillText(items[i], rightCursor, navY);
+          rightCursor -= pctx.measureText(items[i]).width + gap;
+        }
+
+        pctx.textAlign = "left";
+        pctx.fillStyle = "#181410";
+        const hSize = Math.min(vh * 0.205, Math.max(52, vw * 0.095));
+        pctx.font = `italic 400 ${hSize}px "Cormorant Garamond", Georgia, serif`;
+
+        const line1Y = vh * 0.43;
+        const line2Y = line1Y + hSize * 0.94;
+        pctx.fillText("Dear old", padX, line1Y);
+        pctx.fillText("website,", padX, line2Y);
+
+        const subSize = Math.min(23, Math.max(15.5, vw * 0.0155));
+        pctx.fillStyle = "#473c30";
+        pctx.font = `400 ${subSize}px "Cormorant Garamond", Georgia, serif`;
+        const sub1Y = line2Y + Math.max(36, hSize * 0.46);
+        const sub2Y = sub1Y + subSize * 1.42;
+        pctx.fillText("It was good while it lasted.", padX + 2, sub1Y);
+        pctx.fillText("But we both knew this day would come.", padX + 2, sub2Y);
+
+        const sigSize = Math.min(42, Math.max(24, vw * 0.029));
+        pctx.textAlign = "right";
+        pctx.fillStyle = "#3b3024";
+        pctx.font = `italic 300 ${sigSize}px "Cormorant Garamond", Georgia, serif`;
+        pctx.fillText("Yours, always", vw - padX * 1.1, vh - Math.max(26, vh * 0.055));
+
+        pctx.restore();
       }
 
-      // Editorial old-page copy
-      pctx.fillStyle = "#5c4a32";
-      pctx.font = "500 13px Menlo, monospace";
-      pctx.fillText("ISSUE 01  ·  ARCHIVE  ·  CLICK ANYWHERE TO IGNITE", Math.max(40, w * 0.08), Math.max(120, h * 0.2));
+      const vsSource = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          // Top-left (0,0) -> Bottom-right (1,1) matching screen coordinates
+          vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
 
-      pctx.fillStyle = "#2b1f12";
-      const fsize = Math.min(92, Math.max(42, w * 0.072));
-      pctx.font = `italic 600 ${fsize}px Georgia, serif`;
-      pctx.fillText("Dear old", Math.max(40, w * 0.08), h * 0.42);
-      pctx.fillText("website,", Math.max(40, w * 0.08), h * 0.42 + fsize * 1.04);
+      const fsSource = `
+        precision highp float;
+        varying vec2 vUv;
 
-      pctx.fillStyle = "#5c4a32";
-      pctx.font = "18px Georgia, serif";
-      pctx.fillText("It was good while it lasted.", Math.max(40, w * 0.08), h * 0.42 + fsize * 1.65);
-      pctx.fillText("We both knew this day would come.", Math.max(40, w * 0.08), h * 0.42 + fsize * 1.98);
-    }
+        uniform sampler2D uPaperTex;
+        uniform vec2 uResolution;
+        uniform vec2 uOrigin;
+        uniform float uProgress;
+        uniform float uTime;
+        uniform float uSeed;
 
-    function resize() {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-      origin = { x: w * 0.88, y: h * 0.82 };
-      drawPaper();
-    }
+        // Smooth Quintic Value Noise (C2 continuous derivatives -> zero boxy grid or Mach bands!)
+        float hash(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
 
-    function startBurn(x, y) {
-      origin = { x, y };
-      burning = true;
-    }
+        float qnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+          return mix(
+            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
 
-    function reset() {
-      burning = false;
-      radius = 0;
-      embers = [];
-      drawPaper();
-    }
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+          for (int i = 0; i < 5; i++) {
+            v += a * qnoise(p);
+            p = rot * p * 2.03 + vec2(13.7, 29.3);
+            a *= 0.5;
+          }
+          return v;
+        }
 
-    function jaggedPath(cx, cy, r, t) {
-      ctx.beginPath();
-      const steps = 96;
-      for (let i = 0; i <= steps; i++) {
-        const a = (i / steps) * Math.PI * 2;
-        const n = Math.sin(a * 7 + t * 2) * 14 + Math.cos(a * 13 - t * 3) * 9 + Math.sin(a * 23) * 5;
-        const rr = Math.max(0, r + n);
-        const x = cx + Math.cos(a) * rr;
-        const y = cy + Math.sin(a) * rr;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        float fbm3(vec2 p) {
+          float v = 0.0;
+          float a = 0.55;
+          mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+          for (int i = 0; i < 3; i++) {
+            v += a * qnoise(p);
+            p = rot * p * 2.05 + vec2(13.7, 29.3);
+            a *= 0.5;
+          }
+          return v / 0.9625;
+        }
+
+        // Rising corner-to-diagonal burn front:
+        // Fire climbs naturally faster up the right edge (delta.y * 0.62) then sweeps right-to-left
+        // with crisp ragged paper-fiber micro-teeth!
+        float burnField(vec2 p, vec2 orig) {
+          vec2 delta = p - orig;
+          float baseDist = length(vec2(delta.x * 0.95, delta.y * 0.62));
+          float macro  = (fbm(p * 2.1 + uSeed) - 0.5) * 0.068;
+          float medium = (fbm(p * 7.4 - uSeed * 1.4) - 0.5) * 0.030;
+          float teeth  = (fbm(p * 24.0 + uSeed * 2.1) - 0.5) * 0.0135;
+          float fibers = (qnoise(p * 72.0) - 0.5) * 0.0055;
+          return baseDist + macro + medium + teeth + fibers;
+        }
+
+        float burnFieldFast(vec2 p, vec2 orig) {
+          vec2 delta = p - orig;
+          float baseDist = length(vec2(delta.x * 0.95, delta.y * 0.62));
+          float macro  = (fbm3(p * 2.1 + uSeed) - 0.5) * 0.068;
+          float medium = (qnoise(p * 7.4 - uSeed * 1.4) - 0.5) * 0.026;
+          return baseDist + macro + medium;
+        }
+
+        // Multi-scale domain-warped fluid turbulence: broad billowing tongues + feathered fiery wisps
+        float fireFluid(vec2 q, float t) {
+          vec2 w = vec2(
+            fbm3(q * vec2(1.9, 1.15) + vec2(0.0, t * 2.6)),
+            fbm3(q * vec2(1.9, 1.15) + vec2(5.2, t * 3.1))
+          ) - 0.5;
+          vec2 q2 = q + w * 0.48;
+          float billows = fbm3(q2 * vec2(4.2, 2.1) + vec2(1.7, t * 4.7));
+          float wisps   = 1.0 - abs(fbm3(q2 * vec2(8.8, 3.6) + vec2(6.4, t * 6.8)) * 2.0 - 1.0);
+          return clamp(billows * 0.54 + pow(wisps, 1.35) * 0.60, 0.0, 1.0);
+        }
+
+        void main() {
+          float aspect = uResolution.x / max(1.0, uResolution.y);
+          vec2 p = vec2(vUv.x * aspect, vUv.y);
+          vec2 orig = vec2(uOrigin.x * aspect, uOrigin.y);
+
+          float d = burnField(p, orig);
+          float edge = d - uProgress; // >= 0: unburned paper, < 0: burned opening
+
+          vec3 outRgb = vec3(0.0);
+          float outAlpha = 0.0;
+
+          // 1. REAL PYROLYSIS PAPER LAYERS:
+          //    [0.000..0.011] Visible ragged black carbon ash rim + glowing red ember flecks
+          //    [0.011..0.032] Dark roasted espresso pyrolysis zone (where flames erupt!)
+          //    [0.032..0.115] Smooth warm caramel-sepia heat toast ahead of the fire
+          if (edge >= -0.001) {
+            float edgeAA = smoothstep(-0.001, 0.0014, edge);
+
+            // Subtle thermal upward curl right at the burning margin
+            float curl = smoothstep(0.048, 0.0, max(0.0, edge));
+            vec2 warpedUv = clamp(vUv + vec2(-0.0032, -0.0046) * curl, 0.0, 1.0);
+            vec3 paper = texture2D(uPaperTex, warpedUv).rgb;
+
+            // Smooth warm sepia-caramel heat blush (subtle fiber variation, zero isolated brown islands!)
+            float gentleFiber = (fbm3(p * 14.0 + 3.7) - 0.5) * 0.009;
+            float eToast = max(0.0, edge + gentleFiber);
+
+            float warmToast = smoothstep(0.112, 0.016, eToast);
+            vec3 toasted = mix(paper, paper * vec3(0.78, 0.46, 0.19), pow(warmToast, 1.25) * 0.92);
+
+            float deepUmber = smoothstep(0.038, 0.008, eToast);
+            toasted = mix(toasted, vec3(0.20, 0.065, 0.012), deepUmber * 0.95);
+
+            // Visible ragged black carbonized ash strip (5-10px) at the very edge
+            float crackle = qnoise(p * 88.0);
+            float charRim = smoothstep(0.0125 + crackle * 0.0035, 0.0022, max(0.0, edge));
+            vec3 finalPaper = mix(toasted, vec3(0.025, 0.009, 0.003), charRim);
+
+            // Flickering incandescent red-orange ember flecks inside the black carbon char
+            float emberCells = pow(qnoise(p * 54.0 + vec2(uTime * 1.2, uTime * 3.1)), 2.4);
+            float emberLine = exp(-pow((edge - 0.0028) / 0.0032, 2.0));
+            finalPaper += vec3(1.0, 0.34, 0.03) * emberLine * (0.38 + 1.35 * emberCells);
+
+            outRgb = finalPaper * edgeAA;
+            outAlpha = edgeAA;
+          }
+
+          // Crisp physical drop shadow cast by the curled paper edge onto the crimson dancer page below
+          if (edge < 0.003) {
+            float shadowD = burnFieldFast(p + vec2(0.008, -0.013), orig) - uProgress;
+            float shadowMask = smoothstep(-0.028, 0.004, shadowD) * (1.0 - outAlpha) * 0.56;
+            outAlpha = clamp(outAlpha + shadowMask, 0.0, 1.0);
+          }
+
+          // 2. GRAIN-FREE 42-STEP FLUID UPWARD FLAMES ANCHORED TO PYROLYSIS ZONE
+          //    Centered at srcEdge = +0.012 so the ragged black char rim (0.000..0.009) peeks out crisply!
+          if (uProgress > -0.02 && uProgress < 2.50) {
+            float maxFlameH = 0.28;
+            float peakFlame = 0.0;
+            float sumFlame = 0.0;
+
+            vec2 toOrigin = normalize(orig - p + vec2(0.0001));
+
+            for (int i = 0; i < 42; i++) {
+              float frac = float(i) / 41.0;
+              float dy = frac * maxFlameH;
+
+              float sway1 = fbm3(vec2(p.x * 4.4, (p.y + dy * 0.35) * 3.8 + uTime * 3.4)) - 0.48;
+              float sway2 = qnoise(vec2(p.x * 12.0, p.y * 8.0 + uTime * 6.1)) - 0.5;
+              float inwardPull = toOrigin.x * 0.058 * frac;
+              float dx = inwardPull + (sway1 * 0.092 + sway2 * 0.024) * pow(frac, 1.06);
+
+              vec2 srcP = p + vec2(dx, dy);
+              float srcEdge = burnFieldFast(srcP, orig) - uProgress;
+
+              // Emit from the pyrolyzing wood/paper zone (+0.011) just inside the black carbon ash rim!
+              float plumeSigma = mix(0.0125, 0.038, frac);
+              float emitter = exp(-pow((srcEdge - 0.0115) / plumeSigma, 2.0));
+
+              float turb = fireFluid(vec2(p.x * 2.1 + dx * 2.0, p.y * 1.75), uTime);
+              float reach = clamp(0.14 + pow(turb, 0.86) * 0.95, 0.10, 1.05);
+              float hFade = smoothstep(reach, 0.0, frac);
+
+              float wisp = emitter * pow(hFade, 0.78) * (0.44 + 0.76 * turb);
+              peakFlame = max(peakFlame, wisp);
+              sumFlame += wisp * (1.0 - frac * 0.62);
+            }
+
+            float f = clamp(peakFlame * 0.75 + sumFlame * 0.033, 0.0, 1.06);
+
+            if (f > 0.02) {
+              vec3 cOuter = vec3(0.85, 0.18, 0.01); // deep fiery crimson-orange outer wisps
+              vec3 cMid   = vec3(0.99, 0.45, 0.02); // rich blazing flame orange
+              vec3 cGold  = vec3(1.00, 0.80, 0.15); // luminous golden yellow
+              vec3 cCore  = vec3(1.00, 0.98, 0.88); // white-hot inner combustion core
+
+              vec3 fCol = mix(cOuter, cMid,  smoothstep(0.03, 0.34, f));
+              fCol      = mix(fCol,   cGold, smoothstep(0.30, 0.64, f));
+              fCol      = mix(fCol,   cCore, smoothstep(0.62, 0.95, f));
+
+              // Translucent optical density so "Dear old website," & dancer remain softly visible through wisps
+              float fOpacity = smoothstep(0.025, 0.54, f) * 0.94;
+              vec3 overPaper = mix(outRgb, fCol, fOpacity) + cCore * smoothstep(0.72, 1.03, f) * 0.24;
+
+              float cutAlpha = smoothstep(0.16, 0.78, f) * 0.70;
+              vec3 overCutout = outRgb * (1.0 - cutAlpha) + fCol * smoothstep(0.02, 0.66, f) * 0.96;
+
+              outRgb = mix(overCutout, clamp(overPaper, 0.0, 1.0), clamp(outAlpha, 0.0, 1.0));
+              outAlpha = clamp(outAlpha + cutAlpha * (1.0 - outAlpha), 0.0, 1.0);
+            }
+          }
+
+          gl_FragColor = vec4(outRgb, outAlpha);
+        }
+      `;
+
+      function compile(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          console.error(gl.getShaderInfoLog(s));
+        }
+        return s;
       }
-      ctx.closePath();
-    }
 
-    let t = 0;
-    function frame() {
-      requestAnimationFrame(frame);
-      t += 0.03;
-      ctx.clearRect(0, 0, w, h);
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSource));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSource));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
 
-      if (burning) {
-        const maxR = Math.hypot(w, h) * 1.15;
-        radius = Math.min(maxR, radius + Math.max(5.5, radius * 0.014));
+      const quad = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+        gl.STATIC_DRAW
+      );
+      const aPos = gl.getAttribLocation(prog, "aPos");
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-        // Spawn glowing embers along burn rim
-        for (let i = 0; i < 6; i++) {
-          const a = Math.random() * Math.PI * 2;
-          const n = Math.sin(a * 7 + t * 2) * 14 + Math.cos(a * 13 - t * 3) * 9;
-          const ex = origin.x + Math.cos(a) * (radius + n);
-          const ey = origin.y + Math.sin(a) * (radius + n);
-          if (ex > -20 && ex < w + 20 && ey > -20 && ey < h + 20) {
-            embers.push({
-              x: ex, y: ey,
-              vx: (Math.random() - 0.5) * 1.4,
-              vy: -1.2 - Math.random() * 2.4,
-              life: 1,
-              size: 1.5 + Math.random() * 2.8
-            });
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+      function uploadPaperTexture() {
+        renderParchmentTexture();
+        canvas.width = paperCanvas.width;
+        canvas.height = paperCanvas.height;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paperCanvas);
+      }
+
+      const uPaperTex = gl.getUniformLocation(prog, "uPaperTex");
+      const uResolution = gl.getUniformLocation(prog, "uResolution");
+      const uOrigin = gl.getUniformLocation(prog, "uOrigin");
+      const uProgress = gl.getUniformLocation(prog, "uProgress");
+      const uTime = gl.getUniformLocation(prog, "uTime");
+      const uSeed = gl.getUniformLocation(prog, "uSeed");
+
+      const state = {
+        originX: 1.04,
+        originY: 1.10,
+        progress: 0.06,
+        burning: false,
+        seed: 2.17,
+        maxProgress: 2.45
+      };
+
+      function startBurn(ox = 1.04, oy = 1.10, delayMs = 0) {
+        const isCorner = ox > 1.0 && oy > 1.0;
+        state.originX = ox;
+        state.originY = oy;
+        state.progress = isCorner ? 0.08 : -0.04;
+        state.seed = 1.4 + Math.random() * 4.0;
+        state.burning = false;
+        canvas.classList.remove("done");
+        document.body.classList.remove("burning", "revealed");
+        setTimeout(() => {
+          state.burning = true;
+          document.body.classList.add("burning");
+        }, delayMs);
+      }
+
+      uploadPaperTexture();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          uploadPaperTexture();
+        });
+      }
+
+      window.addEventListener("resize", uploadPaperTexture);
+
+      canvas.addEventListener("pointerdown", (e) => {
+        const ox = e.clientX / window.innerWidth;
+        const oy = e.clientY / window.innerHeight;
+        startBurn(ox, oy, 0);
+      });
+
+      document.getElementById("replay-btn").addEventListener("click", () => {
+        startBurn(1.04, 1.10, 350);
+      });
+
+      document.getElementById("aag-page").addEventListener("click", (e) => {
+        if (e.target.closest("a")) return;
+        if (canvas.classList.contains("done")) {
+          startBurn(1.04, 1.10, 250);
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" || e.key === "r" || e.key === "R") {
+          e.preventDefault();
+          startBurn(1.04, 1.10, 200);
+        }
+      });
+
+      startBurn(1.04, 1.10, 750);
+
+      let last = performance.now();
+      let elapsed = 0;
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        elapsed += dt;
+
+        if (state.burning) {
+          const speed = 0.45 + Math.min(0.24, Math.max(0, state.progress) * 0.16);
+          state.progress += dt * speed;
+          if (state.progress >= state.maxProgress) {
+            state.burning = false;
+            canvas.classList.add("done");
+            document.body.classList.remove("burning");
+            document.body.classList.add("revealed");
           }
         }
+
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+
+        gl.uniform1i(uPaperTex, 0);
+        gl.uniform2f(uResolution, canvas.width, canvas.height);
+        gl.uniform2f(uOrigin, state.originX, state.originY);
+        gl.uniform1f(uProgress, state.progress);
+        gl.uniform1f(uTime, elapsed);
+        gl.uniform1f(uSeed, state.seed);
+
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
       }
 
-      // Draw paper minus burn hole
-      ctx.save();
-      ctx.drawImage(paper, 0, 0);
-      if (radius > 0) {
-        // Charred dark rim
-        ctx.save();
-        ctx.globalCompositeOperation = "source-atop";
-        jaggedPath(origin.x, origin.y, radius + 24, t);
-        ctx.strokeStyle = "rgba(28, 15, 8, 0.9)";
-        ctx.lineWidth = 46;
-        ctx.stroke();
-
-        jaggedPath(origin.x, origin.y, radius + 8, t);
-        ctx.strokeStyle = "#f97316";
-        ctx.lineWidth = 10;
-        ctx.shadowColor = "#fb923c";
-        ctx.shadowBlur = 24;
-        ctx.stroke();
-
-        jaggedPath(origin.x, origin.y, radius + 2, t);
-        ctx.strokeStyle = "#fef08a";
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.restore();
-
-        // Cut out burned region
-        ctx.globalCompositeOperation = "destination-out";
-        jaggedPath(origin.x, origin.y, radius, t);
-        ctx.fill();
-      }
-      ctx.restore();
-
-      // Update embers
-      embers = embers.filter((e) => e.life > 0.02);
-      for (const e of embers) {
-        e.x += e.vx + Math.sin(t * 2 + e.y * 0.04) * 0.4;
-        e.y += e.vy;
-        e.life -= 0.022;
-        ctx.fillStyle = e.life > 0.55 ? `rgba(254,240,138,${e.life})` : `rgba(249,115,22,${e.life})`;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.size * e.life, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    canvas.addEventListener("pointerdown", (e) => {
-      if (!burning) startBurn(e.clientX, e.clientY);
-      else reset();
-    });
-    document.getElementById("burn-btn").onclick = () => startBurn(w * 0.85, h * 0.78);
-    document.getElementById("reset-btn").onclick = reset;
-    window.addEventListener("resize", resize);
-    resize();
-    setTimeout(() => startBurn(w * 0.82, h * 0.65), 650);
-    frame();
+      requestAnimationFrame(animate);
+    })();
   </script>
 </body>
 </html>
