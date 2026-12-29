@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>06 · Particle Text — Web Effects Lab</title>
+  <link rel="stylesheet" href="../shared.css" />
+  <style>
+    body { overflow: hidden; height: 100vh; background: #09090b; }
+    canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+    .hint {
+      position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+      font-family: "JetBrains Mono", monospace; font-size: 0.74rem;
+      color: #71717a; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-bar">
+    <a href="../">&larr; All Effects</a>
+    <span class="demo-title"><strong>06 / 10</strong> &middot; Particle Text</span>
+    <div class="demo-actions">
+      <button id="word-btn" type="button">Switch word</button>
+    </div>
+  </div>
+
+  <canvas id="c"></canvas>
+  <div class="hint">Sweep cursor across letters to scatter &amp; reform</div>
+
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const words = ["stardust", "DHVANIL", "realtime"];
+    let wordIdx = 0, w, h, pts = [], mouse = { x: -999, y: -999 };
+
+    function sample(text) {
+      const off = document.createElement("canvas");
+      off.width = w; off.height = h;
+      const octx = off.getContext("2d");
+      const size = Math.min(200, Math.max(66, w * 0.16));
+      octx.font = `700 ${size}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif`;
+      octx.textAlign = "center";
+      octx.textBaseline = "middle";
+      const grad = octx.createLinearGradient(w * 0.2, 0, w * 0.8, 0);
+      grad.addColorStop(0, "#fbbf24");
+      grad.addColorStop(0.5, "#c084fc");
+      grad.addColorStop(1, "#38bdf8");
+      octx.fillStyle = grad;
+      octx.fillText(text, w / 2, h / 2);
+
+      const data = octx.getImageData(0, 0, w, h).data;
+      const gap = w < 640 ? 4 : 5;
+      pts = [];
+      for (let y = 0; y < h; y += gap) {
+        for (let x = 0; x < w; x += gap) {
+          const i = (y * w + x) * 4;
+          if (data[i + 3] > 140) {
+            pts.push({
+              x: x + (Math.random() - 0.5) * 40,
+              y: y + (Math.random() - 0.5) * 40,
+              tx: x, ty: y,
+              vx: 0, vy: 0,
+              r: gap * 0.36,
+              c: `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`
+            });
+          }
+        }
+      }
+    }
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      sample(words[wordIdx]);
+    }
+
+    function frame() {
+      requestAnimationFrame(frame);
+      ctx.fillStyle = "rgba(9, 9, 11, 0.28)";
+      ctx.fillRect(0, 0, w, h);
+
+      for (const p of pts) {
+        const dx = p.x - mouse.x;
+        const dy = p.y - mouse.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 14400) {
+          const d = Math.max(1, Math.sqrt(d2));
+          const f = (120 - d) / 120 * 7.5;
+          p.vx += (dx / d) * f;
+          p.vy += (dy / d) * f;
+        }
+        p.vx += (p.tx - p.x) * 0.065;
+        p.vy += (p.ty - p.y) * 0.065;
+        p.vx *= 0.84;
+        p.vy *= 0.84;
+        p.x += p.vx;
+        p.y += p.vy;
+
+        ctx.fillStyle = p.c;
+        ctx.fillRect(p.x, p.y, p.r * 1.4, p.r * 1.4);
+      }
+    }
+
+    window.addEventListener("pointermove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    window.addEventListener("pointerleave", () => { mouse.x = -999; mouse.y = -999; });
+    document.getElementById("word-btn").onclick = () => {
+      wordIdx = (wordIdx + 1) % words.length;
+      sample(words[wordIdx]);
+    };
+    window.addEventListener("resize", resize);
+    resize();
+    frame();
+  </script>
+</body>
+</html>
