@@ -4,132 +4,772 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>02 · Sunset Scroll — Web Effects Lab</title>
-  <link rel="stylesheet" href="../shared.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
   <style>
-    body { height: 340vh; background: #09090b; }
-    .stage {
-      position: fixed; inset: 0; overflow: hidden;
-      display: grid; place-items: center;
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
-    .sun {
+
+    html {
+      background: #0e1428;
+      scrollbar-width: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+      display: none;
+    }
+
+    body {
+      width: 100%;
+      height: 440vh;
+      overflow-x: hidden;
+      background: #0e1428;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Layer 1 (Back): WebGL Atmospheric Sky, Volumetric Clouds, Setting Sun & Stars */
+    #sky-gl {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Layer 2 (Middle): Giant Editorial Serif ("din" -> "shaam" -> "raat") tucked BEHIND the domes */
+    .word-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+    }
+
+    .phase-word {
       position: absolute;
-      width: 150px; height: 150px; border-radius: 50%;
-      left: 50%; transform: translateX(-50%);
-      box-shadow: 0 0 90px rgba(251, 191, 36, 0.75);
-      transition: background 0.08s linear;
+      top: 23vh;
+      left: 50%;
+      transform: translate3d(-50%, 0, 0);
+      font-family: "Playfair Display", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(5.2rem, 15.2vw, 13.2rem);
+      line-height: 1;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      white-space: nowrap;
+      will-change: opacity, transform;
+      text-shadow: 0 8px 40px rgba(20, 24, 38, 0.14);
     }
-    .stars {
-      position: absolute; inset: 0; pointer-events: none;
+
+    /* Layer 3 (Foreground): WebGL Cutout & Dynamically Relit Badshahi Mosque */
+    #mosque-gl {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 3;
+      pointer-events: none;
     }
-    .star {
-      position: absolute; width: 2px; height: 2px; border-radius: 50%;
-      background: #fafafa;
+
+    /* Layer 4 (Top UI): Editorial "lahore" Navigation Header matching video */
+    .lahore-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: clamp(20px, 3.8vh, 38px) clamp(24px, 4.2vw, 58px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+      pointer-events: none;
     }
-    .word {
-      position: relative; z-index: 4; text-align: center;
-      font-family: Georgia, serif; font-weight: 600;
-      font-size: clamp(4.5rem, 15vw, 10rem); letter-spacing: -0.04em;
-      line-height: 0.9;
-      margin-bottom: 14vh;
+
+    .lahore-brand {
+      font-family: "Playfair Display", Georgia, serif;
+      font-weight: 400;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      pointer-events: auto;
+      text-decoration: none;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.18);
     }
-    .caption {
-      position: relative; z-index: 4; text-align: center;
-      font-family: "JetBrains Mono", monospace; font-size: 0.8rem;
-      letter-spacing: 0.1em; text-transform: uppercase; margin-top: 1rem;
+
+    .lahore-links {
+      display: flex;
+      align-items: center;
+      gap: clamp(18px, 2.3vw, 30px);
+      pointer-events: auto;
     }
-    .skyline {
-      position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 28vh;
-      z-index: 5; pointer-events: none;
+
+    .lahore-links a {
+      font-family: "Inter", sans-serif;
+      font-size: 13.5px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.92);
+      text-decoration: none;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.18);
+      transition: opacity 0.18s ease;
     }
-    .scroll-hint {
-      position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%);
-      z-index: 10; font-family: "JetBrains Mono", monospace; font-size: 0.74rem;
-      letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8;
+
+    .lahore-links a:hover {
+      opacity: 0.72;
+    }
+
+    /* Discreet Top-Center Lab Controls */
+    .lab-pill {
+      position: fixed;
+      top: clamp(14px, 2.6vh, 24px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(14, 18, 32, 0.42);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      opacity: 0.48;
+      transition: opacity 0.22s ease, background 0.22s ease;
+    }
+
+    .lab-pill:hover {
+      opacity: 1;
+      background: rgba(14, 18, 32, 0.82);
+    }
+
+    .lab-pill a,
+    .lab-pill button {
+      background: none;
+      border: none;
+      color: #f8fafc;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .lab-pill a:hover,
+    .lab-pill button:hover,
+    .lab-pill button.active {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .lab-sep {
+      width: 1px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.2);
+      margin: 0 2px;
+    }
+
+    /* Subtle scroll prompt at bottom (fades once user starts scrolling) */
+    .scroll-cue {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.82);
+      background: rgba(15, 18, 28, 0.38);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 5px 13px;
+      border-radius: 999px;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
     }
   </style>
 </head>
 <body>
-  <div class="demo-bar">
-    <a href="../">&larr; All Effects</a>
-    <span class="demo-title"><strong>02 / 10</strong> &middot; Sunset Scroll</span>
-    <div class="demo-actions">
-      <button id="top-btn" type="button">Day</button>
-      <button id="night-btn" type="button">Night</button>
-    </div>
+  <!-- Back Layer: Dynamic Atmospheric Sky, Billowy Clouds, Setting Sun & Stars -->
+  <canvas id="sky-gl" aria-hidden="true"></canvas>
+
+  <!-- Middle Layer: Serif Headline nestled behind the central marble dome & spires -->
+  <div class="word-stage" aria-live="polite">
+    <div class="phase-word" id="word-din">din</div>
+    <div class="phase-word" id="word-shaam" style="opacity:0">shaam</div>
+    <div class="phase-word" id="word-raat" style="opacity:0">raat</div>
   </div>
 
-  <div class="stage" id="stage">
-    <div class="stars" id="stars"></div>
-    <div class="sun" id="sun"></div>
-    <div>
-      <div class="word" id="word">din</div>
-      <div class="caption" id="caption">Scroll down &middot; 0% sunset</div>
-    </div>
+  <!-- Foreground Layer: Cutout & Dynamically Relit Badshahi Mosque -->
+  <canvas id="mosque-gl" aria-hidden="true"></canvas>
+
+  <!-- Editorial Navigation Bar -->
+  <header class="lahore-nav">
+    <a href="#top" class="lahore-brand" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">lahore</a>
+    <nav class="lahore-links" aria-label="Primary">
+      <a href="#visit" onclick="return false">Visit</a>
+      <a href="#walks" onclick="return false">Walks</a>
+      <a href="#stay" onclick="return false">Stay</a>
+    </nav>
+  </header>
+
+  <!-- Discreet Lab Controls -->
+  <div class="lab-pill">
+    <a href="../">&larr; 2/10</a>
+    <span class="lab-sep"></span>
+    <button type="button" data-jump="0" class="active">din</button>
+    <button type="button" data-jump="0.52">shaam</button>
+    <button type="button" data-jump="1">raat</button>
   </div>
 
-  <svg class="skyline" viewBox="0 0 1200 220" preserveAspectRatio="none">
-    <path d="M0,220 L0,165 L65,165 L65,130 L85,130 L85,165 L140,165 L140,120 Q190,60 240,120 L240,165 L310,165 L310,115 L330,115 L330,165 L400,165 L400,105 L420,90 L440,105 L440,165 L510,165 Q600,32 690,165 L760,165 L760,105 L780,90 L800,105 L800,165 L870,165 L870,115 L890,115 L890,165 L960,165 Q1010,60 1060,120 L1060,165 L1120,165 L1120,130 L1140,130 L1140,165 L1200,165 L1200,220 Z" fill="#18121e" id="sil"/>
-  </svg>
-
-  <div class="scroll-hint" id="hint">Scroll to sunset &darr;</div>
+  <div class="scroll-cue" id="scroll-cue">Scroll to sunset &darr;</div>
 
   <script>
-    const stage = document.getElementById("stage");
-    const sun = document.getElementById("sun");
-    const word = document.getElementById("word");
-    const caption = document.getElementById("caption");
-    const stars = document.getElementById("stars");
-    const sil = document.getElementById("sil");
-    const hint = document.getElementById("hint");
+    (function () {
+      const skyCanvas = document.getElementById("sky-gl");
+      const mosqueCanvas = document.getElementById("mosque-gl");
+      const wordDin = document.getElementById("word-din");
+      const wordShaam = document.getElementById("word-shaam");
+      const wordRaat = document.getElementById("word-raat");
+      const scrollCue = document.getElementById("scroll-cue");
+      const jumpBtns = Array.from(document.querySelectorAll("[data-jump]"));
 
-    for (let i = 0; i < 90; i++) {
-      const s = document.createElement("div");
-      s.className = "star";
-      s.style.left = Math.random() * 100 + "%";
-      s.style.top = Math.random() * 72 + "%";
-      const size = Math.random() > 0.8 ? 2.8 : 1.6;
-      s.style.width = s.style.height = size + "px";
-      s.style.opacity = Math.random();
-      stars.appendChild(s);
-    }
+      function initGl(canvas, alpha) {
+        return (
+          canvas.getContext("webgl", { alpha, premultipliedAlpha: alpha, antialias: true }) ||
+          canvas.getContext("experimental-webgl", { alpha, premultipliedAlpha: alpha })
+        );
+      }
 
-    function lerp(a, b, t) { return a + (b - a) * t; }
-    function lerpColor(c1, c2, t) {
-      return `rgb(${Math.round(lerp(c1[0], c2[0], t))}, ${Math.round(lerp(c1[1], c2[1], t))}, ${Math.round(lerp(c1[2], c2[2], t))})`;
-    }
+      const skyGl = initGl(skyCanvas, false);
+      const mosGl = initGl(mosqueCanvas, true);
+      if (!skyGl || !mosGl) return;
 
-    function update() {
-      const max = Math.max(1, document.body.scrollHeight - window.innerHeight);
-      const p = Math.min(1, Math.max(0, window.scrollY / max));
+      const vsCommon = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          // Top-left (0,0) -> Bottom-right (1,1)
+          vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
 
-      const topCol = p < 0.5
-        ? lerpColor([96, 165, 250], [234, 88, 12], p * 2)
-        : lerpColor([234, 88, 12], [11, 16, 32], (p - 0.5) * 2);
-      const botCol = p < 0.5
-        ? lerpColor([224, 242, 254], [251, 191, 36], p * 2)
-        : lerpColor([251, 191, 36], [30, 27, 56], (p - 0.5) * 2);
+      // =========================================================================
+      // SHADER 1: ATMOSPHERIC SKY + VOLUMETRIC CUMULUS CLOUDS + SUN + STARFIELD
+      // =========================================================================
+      const skyFs = `
+        precision highp float;
+        varying vec2 vUv;
 
-      stage.style.background = `linear-gradient(180deg, ${topCol} 0%, ${botCol} 100%)`;
+        uniform vec2 uResolution;
+        uniform float uScroll;
+        uniform float uTime;
 
-      sun.style.top = `${lerp(18, 86, p)}vh`;
-      sun.style.background = lerpColor([254, 249, 195], [249, 115, 22], Math.min(1, p * 1.4));
-      sun.style.opacity = String(Math.max(0, 1 - Math.max(0, p - 0.72) * 3.5));
+        float hash(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
 
-      stars.style.opacity = String(Math.max(0, (p - 0.5) * 2));
-      sil.setAttribute("fill", lerpColor([60, 40, 32], [7, 9, 18], p));
+        float qnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+          return mix(
+            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
 
-      word.textContent = p < 0.38 ? "din" : p < 0.7 ? "shaam" : "raat";
-      word.style.color = lerpColor([28, 25, 23], [248, 250, 252], Math.min(1, p * 1.3));
-      caption.style.color = lerpColor([68, 64, 60], [161, 161, 170], p);
-      caption.textContent = `Scroll progress · ${Math.round(p * 100)}%`;
-      hint.style.color = p > 0.5 ? "#fafafa" : "#1c1917";
-      hint.textContent = p > 0.9 ? "Night mode active" : "Scroll to sunset ↓";
-    }
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.52;
+          mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+          for (int i = 0; i < 6; i++) {
+            v += a * qnoise(p);
+            p = rot * p * 2.04 + vec2(11.3, 23.7);
+            a *= 0.5;
+          }
+          return v;
+        }
 
-    document.getElementById("top-btn").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
-    document.getElementById("night-btn").onclick = () => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-    window.addEventListener("scroll", update, { passive: true });
-    update();
+        // Crisp multi-scale pinpoint starfield for "raat"
+        float starLayer(vec2 uv, float scale, float seed, float t) {
+          vec2 gv = uv * scale;
+          vec2 id = floor(gv);
+          vec2 f = fract(gv) - 0.5;
+          float h = hash(id + seed);
+          if (h < 0.925) return 0.0;
+          vec2 offset = vec2(hash(id + 13.1), hash(id + 47.7)) - 0.5;
+          float d = length(f - offset * 0.58);
+          float size = mix(0.038, 0.095, fract(h * 91.3));
+          float twinkle = 0.72 + 0.28 * sin(t * (1.6 + fract(h * 37.0) * 3.2) + h * 62.8);
+          float brightness = smoothstep(size, 0.0, d) * twinkle;
+          return brightness * (0.45 + 0.75 * smoothstep(0.925, 0.999, h));
+        }
+
+        void main() {
+          float aspect = uResolution.x / max(1.0, uResolution.y);
+          vec2 p = vec2(vUv.x * aspect, vUv.y);
+          float s = clamp(uScroll, 0.0, 1.0);
+
+          // Sun trajectory: starts upper-left (0.29, 0.22) in "din", descends behind left dome (0.37, 0.72) in "shaam"
+          vec2 sunUv = vec2(mix(0.285, 0.385, pow(s, 0.9)), mix(0.215, 0.78, pow(s, 1.05)));
+          vec2 sunP  = vec2(sunUv.x * aspect, sunUv.y);
+          float sunDist = length(p - sunP);
+
+          // 1. Base Sky Gradient across 4 atmospheric keyframes:
+          //    k0 (0.00): Bright azure afternoon ("din")
+          //    k1 (0.48): Mauve-coral-golden sunset ("shaam")
+          //    k2 (0.72): Deep twilight indigo + crimson horizon afterglow ("early raat")
+          //    k3 (1.00): Deep starry midnight navy ("raat")
+          vec3 dayTop = vec3(0.11, 0.52, 0.82);
+          vec3 dayMid = vec3(0.42, 0.73, 0.92);
+          vec3 dayHor = vec3(0.82, 0.91, 0.97);
+          vec3 skyDay = mix(dayTop, dayMid, smoothstep(0.0, 0.48, vUv.y));
+          skyDay = mix(skyDay, dayHor, smoothstep(0.38, 0.88, vUv.y));
+          // Extra azure richness toward right sky, warm haze toward left sun (matches frame 00:04.750!)
+          skyDay = mix(skyDay, vec3(0.08, 0.48, 0.80), smoothstep(0.45, 1.0, vUv.x) * (1.0 - vUv.y * 0.65) * 0.55);
+
+          vec3 duskTop = vec3(0.34, 0.30, 0.42);
+          vec3 duskMid = vec3(0.66, 0.48, 0.54);
+          vec3 duskHor = vec3(0.96, 0.70, 0.46);
+          vec3 skyDusk = mix(duskTop, duskMid, smoothstep(0.0, 0.45, vUv.y));
+          skyDusk = mix(skyDusk, duskHor, smoothstep(0.36, 0.82, vUv.y));
+
+          vec3 twiTop = vec3(0.10, 0.12, 0.23);
+          vec3 twiMid = vec3(0.29, 0.17, 0.29);
+          vec3 twiHor = vec3(0.55, 0.24, 0.30);
+          vec3 skyTwi = mix(twiTop, twiMid, smoothstep(0.0, 0.48, vUv.y));
+          skyTwi = mix(skyTwi, twiHor, smoothstep(0.40, 0.82, vUv.y));
+
+          vec3 nightTop = vec3(0.055, 0.080, 0.165);
+          vec3 nightMid = vec3(0.105, 0.145, 0.245);
+          vec3 nightHor = vec3(0.185, 0.180, 0.255);
+          vec3 skyNight = mix(nightTop, nightMid, smoothstep(0.0, 0.52, vUv.y));
+          skyNight = mix(skyNight, nightHor, smoothstep(0.45, 0.88, vUv.y));
+
+          vec3 sky = skyDay;
+          sky = mix(sky, skyDusk,  smoothstep(0.08, 0.48, s));
+          sky = mix(sky, skyTwi,   smoothstep(0.48, 0.74, s));
+          sky = mix(sky, skyNight, smoothstep(0.72, 0.96, s));
+
+          // 2. Twinkling Starfield (fades in smoothly during twilight -> full night)
+          float starVis = smoothstep(0.56, 0.90, s) * smoothstep(0.82, 0.12, vUv.y);
+          if (starVis > 0.005) {
+            vec2 sUv = vec2(vUv.x * aspect, vUv.y);
+            float st = 0.0;
+            st += starLayer(sUv, 26.0, 1.7, uTime) * 1.15;
+            st += starLayer(sUv, 52.0, 9.3, uTime) * 0.80;
+            st += starLayer(sUv, 96.0, 21.4, uTime) * 0.48;
+            sky += vec3(0.94, 0.96, 1.0) * st * starVis;
+          }
+
+          // 3. Physical Sun Disc & Soft Atmospheric Mie Scattering Bloom (diffused naturally, never a hard sticker!)
+          float sunVis = 1.0 - smoothstep(0.58, 0.76, s);
+          if (sunVis > 0.001) {
+            vec3 sunCoreCol = mix(vec3(1.0, 0.99, 0.95), vec3(1.0, 0.80, 0.46), smoothstep(0.15, 0.62, s));
+            vec3 sunHaloCol = mix(vec3(0.96, 0.95, 0.92), vec3(0.98, 0.56, 0.28), smoothstep(0.12, 0.60, s));
+            float sunDisc = exp(-pow(sunDist / 0.034, 1.65)) * 0.88;
+            float sunGlow = exp(-sunDist * 4.2) * 0.62 + exp(-sunDist * 1.45) * 0.32;
+            sky += (sunCoreCol * sunDisc + sunHaloCol * sunGlow) * sunVis;
+          }
+
+          // 4. Photographic Soft Billowy Cumulus Clouds dynamically lit by the Sun!
+          float cloudFadeNight = 1.0 - smoothstep(0.62, 0.92, s) * 0.90;
+          vec2 drift = vec2(uTime * 0.006, 0.0);
+          vec2 cUv = vec2(p.x * 1.25, vUv.y * 2.1) + drift;
+          float n1 = fbm(cUv);
+          float n2 = fbm(cUv * 2.3 - drift * 1.6 + vec2(4.2, 1.8));
+          float rawCloud = n1 * 0.68 + n2 * 0.32;
+
+          // Concentrate soft cumulus banks in upper/mid-left & center-right sky like video frame 00:04.750
+          float skyMask = smoothstep(0.86, 0.28, vUv.y) * smoothstep(0.0, 0.14, vUv.y);
+          float density = smoothstep(0.45, 0.78, rawCloud) * skyMask * cloudFadeNight;
+
+          if (density > 0.004) {
+            // Directional cloud normal estimate toward sun for 3D silver-lining & under-lighting!
+            vec2 toSun = normalize(sunP - p + vec2(0.0001));
+            float sampleTowardSun = fbm((cUv + toSun * 0.06));
+            float lightGrad = clamp((rawCloud - sampleTowardSun) * 3.2 + 0.55, 0.0, 1.0);
+            float forwardScatter = exp(-sunDist * 2.6) * sunVis;
+
+            // Day cloud lighting: crisp sunlit ivory-white tops + soft powder-blue undersides
+            vec3 cDayLit    = vec3(0.99, 0.98, 0.96);
+            vec3 cDayShadow = vec3(0.70, 0.81, 0.90);
+            vec3 cloudDay   = mix(cDayShadow, cDayLit, lightGrad) + vec3(0.18, 0.16, 0.12) * forwardScatter;
+
+            // Sunset ("shaam") cloud lighting: dusky mauve-violet tops + warm coral-gold glowing undersides!
+            vec3 cDuskShadow = vec3(0.42, 0.35, 0.46);
+            vec3 cDuskLit    = vec3(0.96, 0.66, 0.48);
+            vec3 cDuskGold   = vec3(1.00, 0.84, 0.58);
+            vec3 cloudDusk   = mix(cDuskShadow, cDuskLit, clamp(1.0 - lightGrad * 0.65 + (vUv.y * 0.45), 0.0, 1.0));
+            cloudDusk = mix(cloudDusk, cDuskGold, forwardScatter * 0.85);
+
+            // Twilight ("early raat") ruby-magenta cloud wisps
+            vec3 cloudTwi = mix(vec3(0.18, 0.14, 0.25), vec3(0.56, 0.22, 0.33), lightGrad * 0.8);
+
+            vec3 cloudCol = mix(cloudDay, cloudDusk, smoothstep(0.10, 0.48, s));
+            cloudCol = mix(cloudCol, cloudTwi, smoothstep(0.50, 0.76, s));
+
+            sky = mix(sky, clamp(cloudCol, 0.0, 1.0), density * 0.88);
+          }
+
+          gl_FragColor = vec4(clamp(sky, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      // =========================================================================
+      // SHADER 2: FOREGROUND CUTOUT BADSHAHI MOSQUE + GOLDEN ARCH & MINT DOME LIGHTS
+      // =========================================================================
+      const mosFs = `
+        precision highp float;
+        varying vec2 vUv;
+
+        uniform sampler2D uDayTex;
+        uniform vec2 uResolution;
+        uniform float uScroll;
+
+        // Soft glowing architectural arch portal light shape
+        float archLightShape(vec2 uv, float cx, float halfW, float yTop, float yBot) {
+          if (uv.y < yTop - 0.02 || uv.y > yBot + 0.01) return 0.0;
+          float dx = abs(uv.x - cx) / halfW;
+          // Pointed Mughal ogee arch tapering near yTop
+          float hFrac = clamp((uv.y - yTop) / max(0.001, yBot - yTop), 0.0, 1.0);
+          float archProfile = mix(0.15, 1.0, pow(hFrac, 0.48));
+          float horiz = smoothstep(archProfile + 0.22, archProfile - 0.28, dx);
+          float vert  = smoothstep(yTop - 0.006, yTop + 0.025, uv.y) * smoothstep(yBot + 0.006, yBot - 0.006, uv.y);
+          // Brightest near the floor uplight, glowing upward into the vault
+          float floorBoost = mix(0.62, 1.25, pow(hFrac, 1.2));
+          return horiz * vert * floorBoost;
+        }
+
+        // Elliptical soft floodlight mask for each of the 3 marble domes
+        float domeSpot(vec2 uv, vec2 center, vec2 radii) {
+          vec2 d = (uv - center) / radii;
+          float r2 = dot(d, d);
+          return smoothstep(1.15, 0.15, r2);
+        }
+
+        void main() {
+          float viewAspect = uResolution.x / max(1.0, uResolution.y);
+          float imgAspect = 1344.0 / 756.0; // 1.7778
+
+          // Frame the monument symmetrically across the full width (outer minarets at ~5.5% and ~94.5%)
+          // anchored cleanly to the bottom forecourt edge, matching the video framing 1:1!
+          float zoom = 1.22;
+          float scaleX = 1.0 / zoom;
+          float scaleY = (imgAspect / viewAspect) / zoom;
+
+          // Keep domes comfortably in lower ~56% even on very wide screens
+          if (scaleY > 0.96) {
+            float fix = 0.96 / scaleY;
+            scaleY *= fix;
+            scaleX *= fix;
+          }
+
+          vec2 imgUv = vec2(
+            0.5 + (vUv.x - 0.5) * scaleX,
+            0.992 - (1.0 - vUv.y) * scaleY
+          );
+
+          if (imgUv.x < 0.0 || imgUv.x > 1.0 || imgUv.y < 0.0 || imgUv.y > 1.0) {
+            gl_FragColor = vec4(0.0);
+            return;
+          }
+
+          vec3 raw = texture2D(uDayTex, imgUv).rgb;
+
+          // 1. Broadcast Chroma Key against #38b4fd sky (RGB 0.220, 0.706, 0.992)
+          //    Runs all the way to y=1.0 so far-left/right sky slivers above the dipped forecourt key out 100%!
+          float blueExcess = raw.b - max(raw.r * 0.98, raw.g * 0.63);
+          float skyDist = distance(raw, vec3(0.220, 0.706, 0.992));
+          float alpha = smoothstep(0.34, 0.12, blueExcess) * smoothstep(0.07, 0.24, skyDist);
+
+          if (alpha < 0.004) {
+            gl_FragColor = vec4(0.0);
+            return;
+          }
+
+          // Clean chroma despill on 1px anti-aliased dome/finial silhouette edges
+          vec3 clean = raw;
+          if (alpha < 0.99) {
+            float capB = mix(clean.g, clean.r, 0.45) * 1.02;
+            clean.b = min(clean.b, capB);
+          }
+
+          float s = clamp(uScroll, 0.0, 1.0);
+          float lum = dot(clean, vec3(0.299, 0.587, 0.114));
+
+          // 2. Daylight -> Golden Hour ("shaam") Sunset Relighting
+          float sunsetPhase = sin(clamp((s - 0.08) / 0.62, 0.0, 1.0) * 3.14159);
+          // Warm low-angle golden sunlight from left-center setting sun
+          float leftSunGrad = mix(1.16, 0.88, imgUv.x);
+          vec3 sunsetGrade = clean * mix(vec3(1.0), vec3(1.14, 0.82, 0.58) * leftSunGrad, sunsetPhase * 0.85);
+
+          // 3. Dusk -> Night ("raat") Architectural Floodlights
+          float nightAmt  = smoothstep(0.42, 0.82, s);
+          float lightsOn  = smoothstep(0.44, 0.76, s); // Floodlights power on during late "shaam"!
+          float domesOn   = smoothstep(0.48, 0.80, s);
+
+          // Base nocturnal ambient darkened monument (preserving full photographic carving detail)
+          vec3 nightBase = clean * vec3(0.24, 0.20, 0.24);
+
+          // Warm golden architectural facade grazing uplight from ground level (y=0.95 upward)
+          float facadeUplight = exp(-max(0.0, 0.952 - imgUv.y) * 7.2) * smoothstep(0.965, 0.945, imgUv.y);
+          // Highlight sandstone piers & carved reliefs around central pishtaq & wings
+          nightBase += clean * vec3(1.10, 0.72, 0.28) * facadeUplight * 0.88;
+
+          // (A) Silky Pale Mint-Emerald Floodlights on the 3 Large Fluted Marble Domes + 2 Minaret Domes!
+          //     Wide marble threshold keeps the entire dome surface silky-smooth (zero blotches)
+          //     while excluding red-sandstone merlons & turret spires in front (R - G > 0.24)!
+          float marbleness = smoothstep(0.27, 0.13, clean.r - clean.g) * smoothstep(0.18, 0.34, lum);
+          float dCenter = domeSpot(imgUv, vec2(0.5000, 0.575), vec2(0.080, 0.118));
+          float dLeft   = domeSpot(imgUv, vec2(0.3162, 0.675), vec2(0.066, 0.102));
+          float dRight  = domeSpot(imgUv, vec2(0.6830, 0.675), vec2(0.066, 0.102));
+          float dMinL   = domeSpot(imgUv, vec2(0.1430, 0.585), vec2(0.025, 0.034));
+          float dMinR   = domeSpot(imgUv, vec2(0.8570, 0.585), vec2(0.025, 0.034));
+          float domeMask = clamp(dCenter + dLeft + dRight + (dMinL + dMinR) * 0.65, 0.0, 1.0) * marbleness;
+
+          // Smooth uplight gradient (warm ivory-mint at dome base -> soft seafoam-mint toward crown)
+          float smoothDomeShade = mix(0.68, 1.08, smoothstep(0.35, 0.85, lum));
+          vec3 mintFlood = mix(vec3(0.56, 0.89, 0.75), vec3(0.82, 0.99, 0.90), smoothstep(0.45, 0.82, lum)) * smoothDomeShade;
+          vec3 nightLit = mix(nightBase, mintFlood, domeMask * domesOn * 0.94);
+
+          // (B) Warm Incandescent Golden Interior Uplights inside all 10 Side Arches + Central Pishtaq!
+          float sideArches = 0.0;
+          // Left wing 5 measured arch centers
+          sideArches += archLightShape(imgUv, 0.197, 0.016, 0.852, 0.947);
+          sideArches += archLightShape(imgUv, 0.243, 0.017, 0.852, 0.947);
+          sideArches += archLightShape(imgUv, 0.291, 0.017, 0.852, 0.947);
+          sideArches += archLightShape(imgUv, 0.340, 0.017, 0.852, 0.947);
+          sideArches += archLightShape(imgUv, 0.388, 0.017, 0.852, 0.947);
+          // Right wing 5 measured arch centers
+          sideArches += archLightShape(imgUv, 0.612, 0.017, 0.852, 0.947);
+          sideArches += archLightShape(imgUv, 0.661, 0.017, 0.852, 0.947);
+          sideArches += archLightShape(imgUv, 0.709, 0.017, 0.852, 0.947);
+          sideArches += archLightShape(imgUv, 0.757, 0.017, 0.852, 0.947);
+          sideArches += archLightShape(imgUv, 0.803, 0.016, 0.852, 0.947);
+
+          // Dark interior recess pixels catch the bright warm incandescent floodlight,
+          // while brighter red-sandstone arch frames stay crisply defined around them!
+          float darkInterior = smoothstep(0.36, 0.10, lum);
+          float archGlow = clamp(sideArches, 0.0, 1.3) * mix(0.28, 1.0, darkInterior);
+          vec3 warmBulb = mix(vec3(0.98, 0.66, 0.22), vec3(1.0, 0.96, 0.78), clamp(archGlow, 0.0, 1.0));
+          nightLit += warmBulb * archGlow * lightsOn * 0.95;
+
+          // Grand Central Pishtaq Vault Uplight + Inner Sanctuary Archway Glow
+          float centralVault = archLightShape(imgUv, 0.500, 0.052, 0.705, 0.947);
+          float centralDoor  = archLightShape(imgUv, 0.500, 0.022, 0.848, 0.947);
+          nightLit += clean * vec3(2.2, 1.50, 0.68) * centralVault * lightsOn * 0.82;
+          nightLit += vec3(1.0, 0.88, 0.54) * centralDoor * darkInterior * lightsOn * 0.78;
+
+          // Outer Minaret Top Chhatri Pavilion Warm Lantern Glow
+          float pavL = archLightShape(imgUv, 0.143, 0.016, 0.608, 0.648);
+          float pavR = archLightShape(imgUv, 0.857, 0.016, 0.608, 0.648);
+          nightLit += vec3(1.0, 0.80, 0.38) * (pavL + pavR) * lightsOn * 0.72;
+
+          // Bright warm uplight hotspots at the base of the sandstone piers (y ~ 0.946)
+          float baseLine = exp(-pow((imgUv.y - 0.946) / 0.0055, 2.0)) *
+                           smoothstep(0.13, 0.16, imgUv.x) * smoothstep(0.87, 0.84, imgUv.x);
+          float pierPattern = 0.55 + 0.45 * cos((imgUv.x - 0.5) * 130.0);
+          nightLit += vec3(1.0, 0.88, 0.56) * baseLine * pierPattern * lightsOn * 0.55;
+
+          // (C) Soft Vertical Golden Floodlight Reflections across the Sandstone Forecourt (y > 0.952)
+          if (imgUv.y > 0.950) {
+            float courtFade = exp(-(imgUv.y - 0.950) * 34.0);
+            float refl = 0.0;
+            refl += exp(-pow((imgUv.x - 0.500) / 0.055, 2.0)) * 0.65;
+            refl += exp(-pow((imgUv.x - 0.292) / 0.115, 2.0)) * (0.55 + 0.45 * sin(imgUv.x * 130.0)) * 0.52;
+            refl += exp(-pow((imgUv.x - 0.708) / 0.115, 2.0)) * (0.55 + 0.45 * sin(imgUv.x * 130.0)) * 0.52;
+            nightLit += vec3(0.98, 0.76, 0.36) * courtFade * refl * lightsOn * 0.68;
+          }
+
+          // Master blend from sunlit/sunset plate -> illuminated night plate
+          vec3 finalCol = mix(sunsetGrade, nightLit, nightAmt);
+
+          // Premultiplied alpha output
+          gl_FragColor = vec4(clamp(finalCol, 0.0, 1.0) * alpha, alpha);
+        }
+      `;
+
+      function buildProg(gl, vs, fs) {
+        function comp(type, src) {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+            console.error(gl.getShaderInfoLog(s));
+          }
+          return s;
+        }
+        const p = gl.createProgram();
+        gl.attachShader(p, comp(gl.VERTEX_SHADER, vs));
+        gl.attachShader(p, comp(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(p);
+        gl.useProgram(p);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+          gl.STATIC_DRAW
+        );
+        const aPos = gl.getAttribLocation(p, "aPos");
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+        return p;
+      }
+
+      const skyProg = buildProg(skyGl, vsCommon, skyFs);
+      const skyU = {
+        uResolution: skyGl.getUniformLocation(skyProg, "uResolution"),
+        uScroll: skyGl.getUniformLocation(skyProg, "uScroll"),
+        uTime: skyGl.getUniformLocation(skyProg, "uTime")
+      };
+
+      const mosProg = buildProg(mosGl, vsCommon, mosFs);
+      const mosU = {
+        uDayTex: mosGl.getUniformLocation(mosProg, "uDayTex"),
+        uResolution: mosGl.getUniformLocation(mosProg, "uResolution"),
+        uScroll: mosGl.getUniformLocation(mosProg, "uScroll")
+      };
+
+      const dayTex = mosGl.createTexture();
+      mosGl.bindTexture(mosGl.TEXTURE_2D, dayTex);
+      mosGl.texParameteri(mosGl.TEXTURE_2D, mosGl.TEXTURE_WRAP_S, mosGl.CLAMP_TO_EDGE);
+      mosGl.texParameteri(mosGl.TEXTURE_2D, mosGl.TEXTURE_WRAP_T, mosGl.CLAMP_TO_EDGE);
+      mosGl.texParameteri(mosGl.TEXTURE_2D, mosGl.TEXTURE_MIN_FILTER, mosGl.LINEAR);
+      mosGl.texParameteri(mosGl.TEXTURE_2D, mosGl.TEXTURE_MAG_FILTER, mosGl.LINEAR);
+      // 1x1 transparent placeholder until image loads
+      mosGl.texImage2D(
+        mosGl.TEXTURE_2D, 0, mosGl.RGBA, 1, 1, 0, mosGl.RGBA, mosGl.UNSIGNED_BYTE,
+        new Uint8Array([56, 180, 253, 255])
+      );
+
+      let texLoaded = false;
+      const img = new Image();
+      img.onload = () => {
+        mosGl.bindTexture(mosGl.TEXTURE_2D, dayTex);
+        mosGl.texImage2D(mosGl.TEXTURE_2D, 0, mosGl.RGBA, mosGl.RGBA, mosGl.UNSIGNED_BYTE, img);
+        texLoaded = true;
+      };
+      img.src = "./mosque-day.jpg";
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.round(window.innerWidth * dpr);
+        const h = Math.round(window.innerHeight * dpr);
+        skyCanvas.width = mosqueCanvas.width = w;
+        skyCanvas.height = mosqueCanvas.height = h;
+        skyGl.viewport(0, 0, w, h);
+        mosGl.viewport(0, 0, w, h);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      // Smooth damped scroll interpolation + word crossfade choreography
+      let targetScroll = 0;
+      let smoothScroll = 0;
+
+      function readScroll() {
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        targetScroll = Math.min(1, Math.max(0, window.scrollY / max));
+      }
+      window.addEventListener("scroll", readScroll, { passive: true });
+      readScroll();
+      smoothScroll = targetScroll;
+
+      // Quick jump buttons in top-center pill ("din" / "shaam" / "raat")
+      jumpBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const frac = parseFloat(btn.dataset.jump || "0");
+          const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+          window.scrollTo({ top: frac * max, behavior: "smooth" });
+        });
+      });
+
+      function bandWeight(s, lowIn, highIn, lowOut, highOut) {
+        const fadeIn = highIn > lowIn ? Math.min(1, Math.max(0, (s - lowIn) / (highIn - lowIn))) : 1;
+        const fadeOut = highOut > lowOut ? 1 - Math.min(1, Math.max(0, (s - lowOut) / (highOut - lowOut))) : 1;
+        // Smoothstep ease
+        const e1 = fadeIn * fadeIn * (3 - 2 * fadeIn);
+        const e2 = fadeOut * fadeOut * (3 - 2 * fadeOut);
+        return e1 * e2;
+      }
+
+      function updateTypography(s) {
+        const wDin   = bandWeight(s, -0.1, 0.0, 0.25, 0.39);
+        const wShaam = bandWeight(s, 0.27, 0.41, 0.59, 0.73);
+        const wRaat  = bandWeight(s, 0.61, 0.75, 1.1, 1.2);
+
+        wordDin.style.opacity = wDin.toFixed(3);
+        wordDin.style.transform = `translate3d(-50%, ${(s * 26).toFixed(1)}px, 0)`;
+
+        wordShaam.style.opacity = wShaam.toFixed(3);
+        wordShaam.style.transform = `translate3d(-50%, ${((0.5 - s) * -22).toFixed(1)}px, 0)`;
+        wordShaam.style.color = "#fff7ee";
+
+        wordRaat.style.opacity = wRaat.toFixed(3);
+        wordRaat.style.transform = `translate3d(-50%, ${((1.0 - s) * 18).toFixed(1)}px, 0)`;
+
+        scrollCue.style.opacity = s > 0.08 ? "0" : "1";
+
+        const activeIdx = s < 0.34 ? 0 : s < 0.67 ? 1 : 2;
+        jumpBtns.forEach((b, idx) => b.classList.toggle("active", idx === activeIdx));
+      }
+
+      let start = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const elapsed = (now - start) / 1000;
+
+        smoothScroll += (targetScroll - smoothScroll) * 0.095;
+        if (Math.abs(targetScroll - smoothScroll) < 0.0002) smoothScroll = targetScroll;
+
+        updateTypography(smoothScroll);
+
+        // Render Sky + Clouds + Sun + Stars
+        skyGl.useProgram(skyProg);
+        skyGl.uniform2f(skyU.uResolution, skyCanvas.width, skyCanvas.height);
+        skyGl.uniform1f(skyU.uScroll, smoothScroll);
+        skyGl.uniform1f(skyU.uTime, elapsed);
+        skyGl.drawArrays(skyGl.TRIANGLES, 0, 6);
+
+        // Render Cutout & Dynamically Relit Badshahi Mosque
+        mosGl.clearColor(0, 0, 0, 0);
+        mosGl.clear(mosGl.COLOR_BUFFER_BIT);
+        if (texLoaded) {
+          mosGl.useProgram(mosProg);
+          mosGl.activeTexture(mosGl.TEXTURE0);
+          mosGl.bindTexture(mosGl.TEXTURE_2D, dayTex);
+          mosGl.uniform1i(mosU.uDayTex, 0);
+          mosGl.uniform2f(mosU.uResolution, mosqueCanvas.width, mosqueCanvas.height);
+          mosGl.uniform1f(mosU.uScroll, smoothScroll);
+          mosGl.drawArrays(mosGl.TRIANGLES, 0, 6);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    })();
   </script>
 </body>
 </html>
