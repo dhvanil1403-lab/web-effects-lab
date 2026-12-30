@@ -59,18 +59,18 @@
 
     .phase-word {
       position: absolute;
-      top: 18.5vh;
+      top: 0;
       left: 50%;
-      transform: translate3d(-50%, 0, 0);
+      transform: translate3d(-50%, 16vh, 0);
       font-family: "Playfair Display", Georgia, serif;
       font-weight: 400;
-      font-size: clamp(5.5rem, 16.5vw, 14.2rem);
-      line-height: 0.96;
+      font-size: clamp(5.2rem, 15.8vw, 13.8rem);
+      line-height: 0.92;
       letter-spacing: -0.025em;
       color: #ffffff;
       white-space: nowrap;
       will-change: opacity, transform;
-      text-shadow: 0 10px 44px rgba(14, 18, 34, 0.16);
+      text-shadow: 0 10px 44px rgba(14, 18, 34, 0.18);
     }
 
     /* Layer 3 (Foreground): Photorealistic Cutout Badshahi Mosque (Day <-> Sunset <-> Night Plate) */
@@ -218,9 +218,9 @@
   <!-- Foreground Layer: Photorealistic Cutout Badshahi Mosque (Day <-> Sunset <-> Night Plate) -->
   <canvas id="mosque-gl" aria-hidden="true"></canvas>
 
-  <!-- Editorial Navigation Bar -->
+  <!-- Editorial Navigation Bar (Agra, India) -->
   <header class="lahore-nav">
-    <a href="#top" class="lahore-brand" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">lahore</a>
+    <a href="#top" class="lahore-brand" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">agra</a>
     <nav class="lahore-links" aria-label="Primary">
       <a href="#visit" onclick="return false">Visit</a>
       <a href="#walks" onclick="return false">Walks</a>
@@ -404,7 +404,7 @@
       `;
 
       // =========================================================================
-      // SHADER 2: PHOTOREALISTIC CUTOUT BADSHAHI MOSQUE (DAY PLATE <-> NIGHT PLATE)
+      // SHADER 2: PHOTOREALISTIC CUTOUT TAJ MAHAL (AGRA, INDIA — DAY <-> NIGHT)
       // =========================================================================
       const mosFs = `
         precision highp float;
@@ -414,26 +414,25 @@
         uniform sampler2D uNightTex;
         uniform vec2 uResolution;
         uniform float uScroll;
+        uniform float uTime;
 
         void main() {
           float s = clamp(uScroll, 0.0, 1.0);
           float viewAspect = uResolution.x / max(1.0, uResolution.y);
           float imgAspect  = 1344.0 / 756.0;
 
-          // Monumental framing matching the video (outer minarets near ~4% & ~96%, central dome up to ~37% from top!)
-          // Plus subtle foreground 3D camera-tilt parallax as you scroll!
-          float zoom = mix(1.29, 1.335, s);
+          // Grand framing of the Taj Mahal across the full sandstone plinth + subtle 3D scroll zoom/parallax
+          float zoom = mix(1.24, 1.29, s);
           float scaleX = 1.0 / zoom;
           float scaleY = (imgAspect / viewAspect) / zoom;
 
-          // On ultra-wide screens, keep central finial comfortably visible
-          if (scaleY > 1.10) {
-            float fix = 1.10 / scaleY;
+          if (scaleY > 1.08) {
+            float fix = 1.08 / scaleY;
             scaleY *= fix;
             scaleX *= fix;
           }
 
-          float parallaxY = mix(0.996, 0.986, s);
+          float parallaxY = mix(0.998, 0.988, s);
           vec2 dayUv = vec2(
             0.5 + (vUv.x - 0.5) * scaleX,
             parallaxY - (1.0 - vUv.y) * scaleY
@@ -444,9 +443,16 @@
             return;
           }
 
-          // Sub-pixel measured affine registration aligning mosque-night.jpg to mosque-day.jpg (<0.5px error!)
+          // Subtle living water-ripple shimmer on the foreground reflecting pool (y > 0.936)
+          if (dayUv.y > 0.936) {
+            float waterDepth = (dayUv.y - 0.936) / 0.064;
+            float ripple = sin(dayUv.y * 340.0 - uTime * 2.8 + dayUv.x * 18.0) * 0.0011 * waterDepth;
+            dayUv.x = clamp(dayUv.x + ripple, 0.001, 0.999);
+          }
+
+          // Sub-pixel measured affine registration aligning taj-night.jpg to taj-day.jpg
           vec2 nightUv = clamp(
-            vec2(0.5 + (dayUv.x - 0.5) * 1.0049, dayUv.y - 0.0030),
+            vec2(0.5 + (dayUv.x - 0.5) * 1.0032, dayUv.y - 0.0012 * (1.0 - smoothstep(0.55, 0.88, dayUv.y))),
             0.0,
             1.0
           );
@@ -454,45 +460,46 @@
           vec3 rawDay   = texture2D(uDayTex, dayUv).rgb;
           vec3 rawNight = texture2D(uNightTex, nightUv).rgb;
 
-          // Master Architectural Alpha Cutout from mosque-day.jpg's #38b4fd chroma sky
-          float blueExcess = rawDay.b - max(rawDay.r * 0.98, rawDay.g * 0.63);
-          float skyDist    = distance(rawDay, vec3(0.220, 0.706, 0.992));
-          float alpha      = smoothstep(0.34, 0.12, blueExcess) * smoothstep(0.07, 0.24, skyDist);
+          // Master Architectural Alpha Cutout from taj-day.jpg's #38b4fb chroma sky (RGB 0.220, 0.706, 0.984)
+          // Note: below y=0.876 is the solid full-width red-sandstone & marble plinth + reflecting pool!
+          float blueExcess = rawDay.b - max(rawDay.r * 0.96, rawDay.g * 0.62);
+          float skyDist    = distance(rawDay, vec3(0.220, 0.706, 0.984));
+          float alpha      = smoothstep(0.32, 0.11, blueExcess) * smoothstep(0.07, 0.23, skyDist);
+          if (dayUv.y > 0.878) alpha = 1.0;
 
           if (alpha < 0.004) {
             gl_FragColor = vec4(0.0);
             return;
           }
 
-          // Clean chroma despill on 1px anti-aliased dome/finial silhouette edges
+          // Clean chroma despill on 1px anti-aliased marble dome/finial/chhatri silhouette edges
           vec3 dayClean = rawDay;
-          if (alpha < 0.99) {
-            float capB = mix(dayClean.g, dayClean.r, 0.45) * 1.02;
+          if (alpha < 0.99 && dayUv.y <= 0.878) {
+            float capB = mix(dayClean.g, dayClean.r, 0.45) * 1.01;
             dayClean.b = min(dayClean.b, capB);
           }
 
-          // Guard against any 1px dark-sky peek on mosque-night.jpg along outer edges
+          // Guard against any 1px dark-sky peek on taj-night.jpg along outer marble edges
           vec3 nightClean = rawNight;
-          float isNightSky = step(0.035, rawNight.b - rawNight.r) * step(rawNight.g, rawNight.b - 0.02) * (1.0 - step(0.95, dayUv.y));
+          float isNightSky = step(0.035, rawNight.b - rawNight.r) * step(rawNight.g, rawNight.b - 0.015) * (1.0 - step(0.875, dayUv.y));
           if (isNightSky > 0.5) {
-            nightClean = dayClean * vec3(0.30, 0.25, 0.28);
+            nightClean = dayClean * vec3(0.36, 0.38, 0.44);
           }
 
-          // Warm Golden-Hour ("shaam") Sunset Grade on the Daylight Plate (peaks at s ~ 0.36)
+          // Famous Golden-Rose Sunset Blush ("shaam") on the Taj Mahal's White Makrana Marble!
           float sunsetWave = sin(clamp((s - 0.04) / 0.58, 0.0, 1.0) * 3.14159);
-          float leftWarmth = mix(1.16, 0.90, dayUv.x);
-          vec3 daySunset = dayClean * mix(vec3(1.0), vec3(1.14, 0.82, 0.58) * leftWarmth, sunsetWave * 0.88);
+          float leftWarmth = mix(1.14, 0.92, dayUv.x);
+          vec3 daySunset = dayClean * mix(vec3(1.0), vec3(1.10, 0.83, 0.63) * leftWarmth, sunsetWave * 0.88);
 
-          // Crossfade into the Photorealistic Night Floodlit Plate:
-          // Warm golden interior arches & mint-emerald domes switch ON during "shaam" (s = 0.35 -> 0.68)
-          float nightMix = smoothstep(0.35, 0.68, s);
+          // Crossfade into the Photorealistic Night Floodlit Taj Mahal Plate (warm golden niches & moonlit dome)
+          float nightMix = smoothstep(0.36, 0.70, s);
+          float fullNightBoost = smoothstep(0.48, 0.90, s);
+          vec3 nightEnhanced = nightClean * mix(vec3(1.0), vec3(1.06, 1.06, 1.08), fullNightBoost);
 
-          // Subtle warm golden vault uplight on the carved upper central pishtaq ceiling + night brilliance
-          float fullNightBoost = smoothstep(0.45, 0.88, s);
-          float vaultX = smoothstep(0.052, 0.012, abs(dayUv.x - 0.500));
-          float vaultY = smoothstep(0.685, 0.745, dayUv.y) * smoothstep(0.885, 0.820, dayUv.y);
-          vec3 nightEnhanced = nightClean * mix(vec3(1.0), vec3(1.06, 1.07, 1.04), fullNightBoost);
-          nightEnhanced += dayClean * vec3(1.25, 0.78, 0.30) * (vaultX * vaultY) * fullNightBoost * 0.75;
+          // Subtle warm golden sanctuary glow inside the central pishtaq arch at night
+          float centralArchX = smoothstep(0.036, 0.008, abs(dayUv.x - 0.500));
+          float centralArchY = smoothstep(0.66, 0.71, dayUv.y) * smoothstep(0.84, 0.79, dayUv.y);
+          nightEnhanced += dayClean * vec3(0.85, 0.55, 0.20) * (centralArchX * centralArchY) * fullNightBoost * 0.55;
 
           vec3 finalCol = mix(daySunset, nightEnhanced, nightMix);
 
@@ -564,11 +571,12 @@
         uDayTex: mosGl.getUniformLocation(mosProg, "uDayTex"),
         uNightTex: mosGl.getUniformLocation(mosProg, "uNightTex"),
         uResolution: mosGl.getUniformLocation(mosProg, "uResolution"),
-        uScroll: mosGl.getUniformLocation(mosProg, "uScroll")
+        uScroll: mosGl.getUniformLocation(mosProg, "uScroll"),
+        uTime: mosGl.getUniformLocation(mosProg, "uTime")
       };
 
-      const dayTex = createTex(mosGl, [56, 180, 253, 255]);
-      const nightTex = createTex(mosGl, [14, 20, 40, 255]);
+      const dayTex = createTex(mosGl, [56, 180, 251, 255]);
+      const nightTex = createTex(mosGl, [14, 21, 38, 255]);
 
       let dayReady = false;
       let nightReady = false;
@@ -579,7 +587,7 @@
         mosGl.texImage2D(mosGl.TEXTURE_2D, 0, mosGl.RGBA, mosGl.RGBA, mosGl.UNSIGNED_BYTE, dayImg);
         dayReady = true;
       };
-      dayImg.src = "./mosque-day.jpg";
+      dayImg.src = "./taj-day.jpg";
 
       const nightImg = new Image();
       nightImg.onload = () => {
@@ -587,7 +595,7 @@
         mosGl.texImage2D(mosGl.TEXTURE_2D, 0, mosGl.RGBA, mosGl.RGBA, mosGl.UNSIGNED_BYTE, nightImg);
         nightReady = true;
       };
-      nightImg.src = "./mosque-night.jpg";
+      nightImg.src = "./taj-night.jpg";
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -631,25 +639,44 @@
         return fIn * fOut;
       }
 
-      // True 3D Sinking Parallax: Each word physically descends behind the central dome & spires as you scroll!
+      // Aspect-ratio-locked 3D Sinking Parallax: computes the exact screen pixel Y of the Taj Mahal's
+      // central marble dome crown so "din", "shaam", and "raat" ALWAYS tuck behind the dome on every screen!
       function updateTypography(s) {
         const wDin   = bandWeight(s, -0.1, 0.0, 0.24, 0.38);
         const wShaam = bandWeight(s, 0.26, 0.40, 0.60, 0.74);
         const wRaat  = bandWeight(s, 0.62, 0.76, 1.1, 1.2);
 
-        // "din": starts nestled right behind the central dome crown (+14px) and sinks deep (+108px) behind the dome
-        const yDin = 14 + smoothstep(0.0, 0.38, s) * 94;
+        const vw = Math.max(1, window.innerWidth);
+        const vh = Math.max(1, window.innerHeight);
+        const viewAspect = vw / vh;
+        const imgAspect = 1344 / 756;
+        const zoom = 1.24 + (1.29 - 1.24) * s;
+        let scaleY = (imgAspect / viewAspect) / zoom;
+        if (scaleY > 1.08) scaleY = 1.08;
+        const parallaxY = 0.998 + (0.988 - 0.998) * s;
+
+        // dayUv.y = 0.455 is the upper curve of the Taj Mahal's central marble onion dome (finial tip = 0.390)
+        const domeShoulderPx = (1.0 - (parallaxY - 0.455) / scaleY) * vh;
+        const hDin   = wordDin.offsetHeight || vh * 0.22;
+        const hShaam = wordShaam.offsetHeight || hDin;
+        const hRaat  = wordRaat.offsetHeight || hDin;
+
+        // Visual baseline of Playfair Display lowercase letters sits at ~84% of element box height
+        const baseRatio = 0.84;
+
+        // "din": rests right behind the dome shoulder (+4px) and sinks deep (+92px) behind the dome as you scroll
+        const yDin = domeShoulderPx - hDin * baseRatio + 4 + smoothstep(0.0, 0.38, s) * 88;
         wordDin.style.opacity = wDin.toFixed(3);
         wordDin.style.transform = `translate3d(-50%, ${yDin.toFixed(1)}px, 0)`;
 
-        // "shaam": emerges slightly above (-18px) and sinks (+86px) right behind the central dome & turret spires!
-        const yShaam = -18 + smoothstep(0.26, 0.74, s) * 104;
+        // "shaam": enters slightly above (-24px), passes right behind the dome at s=0.54 (+18px), and sinks (+82px)
+        const yShaam = domeShoulderPx - hShaam * baseRatio - 24 + smoothstep(0.26, 0.74, s) * 106;
         wordShaam.style.opacity = wShaam.toFixed(3);
         wordShaam.style.transform = `translate3d(-50%, ${yShaam.toFixed(1)}px, 0)`;
         wordShaam.style.color = "#fff8ef";
 
-        // "raat": emerges in the starry night sky (-24px) and settles (+22px) right behind the glowing mint dome!
-        const yRaat = -24 + smoothstep(0.62, 1.0, s) * 46;
+        // "raat": emerges in the starry sky (-28px) and settles (+14px) tucked right behind the moonlit dome!
+        const yRaat = domeShoulderPx - hRaat * baseRatio - 28 + smoothstep(0.62, 1.0, s) * 42;
         wordRaat.style.opacity = wRaat.toFixed(3);
         wordRaat.style.transform = `translate3d(-50%, ${yRaat.toFixed(1)}px, 0)`;
 
@@ -694,6 +721,7 @@
 
           mosGl.uniform2f(mosU.uResolution, mosqueCanvas.width, mosqueCanvas.height);
           mosGl.uniform1f(mosU.uScroll, smoothScroll);
+          mosGl.uniform1f(mosU.uTime, elapsed);
           mosGl.drawArrays(mosGl.TRIANGLES, 0, 6);
         }
       }
