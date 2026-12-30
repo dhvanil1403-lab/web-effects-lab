@@ -18,7 +18,7 @@
     }
 
     html {
-      background: #0e1428;
+      background: #0c1224;
       scrollbar-width: none;
     }
 
@@ -29,15 +29,15 @@
 
     body {
       width: 100%;
-      height: 440vh;
+      height: 460vh;
       overflow-x: hidden;
-      background: #0e1428;
+      background: #0c1224;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
       user-select: none;
     }
 
-    /* Layer 1 (Back): WebGL Atmospheric Sky, Volumetric Clouds, Setting Sun & Stars */
+    /* Layer 1 (Back): Photographic Cloudscape + Live Setting Sun + Starfield WebGL Shader */
     #sky-gl {
       position: fixed;
       inset: 0;
@@ -47,7 +47,7 @@
       pointer-events: none;
     }
 
-    /* Layer 2 (Middle): Giant Editorial Serif ("din" -> "shaam" -> "raat") tucked BEHIND the domes */
+    /* Layer 2 (Middle): Giant Editorial Serif ("din" -> "shaam" -> "raat") sinking BEHIND the domes */
     .word-stage {
       position: fixed;
       inset: 0;
@@ -59,21 +59,21 @@
 
     .phase-word {
       position: absolute;
-      top: 23vh;
+      top: 18.5vh;
       left: 50%;
       transform: translate3d(-50%, 0, 0);
       font-family: "Playfair Display", Georgia, serif;
       font-weight: 400;
-      font-size: clamp(5.2rem, 15.2vw, 13.2rem);
-      line-height: 1;
+      font-size: clamp(5.5rem, 16.5vw, 14.2rem);
+      line-height: 0.96;
       letter-spacing: -0.025em;
       color: #ffffff;
       white-space: nowrap;
       will-change: opacity, transform;
-      text-shadow: 0 8px 40px rgba(20, 24, 38, 0.14);
+      text-shadow: 0 10px 44px rgba(14, 18, 34, 0.16);
     }
 
-    /* Layer 3 (Foreground): WebGL Cutout & Dynamically Relit Badshahi Mosque */
+    /* Layer 3 (Foreground): Photorealistic Cutout Badshahi Mosque (Day <-> Sunset <-> Night Plate) */
     #mosque-gl {
       position: fixed;
       inset: 0;
@@ -83,7 +83,7 @@
       pointer-events: none;
     }
 
-    /* Layer 4 (Top UI): Editorial "lahore" Navigation Header matching video */
+    /* Layer 4 (Top UI): Exact "lahore" Editorial Navigation Header from Video */
     .lahore-nav {
       position: fixed;
       top: 0;
@@ -105,7 +105,7 @@
       color: #ffffff;
       pointer-events: auto;
       text-decoration: none;
-      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.18);
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.22);
     }
 
     .lahore-links {
@@ -119,9 +119,9 @@
       font-family: "Inter", sans-serif;
       font-size: 13.5px;
       font-weight: 400;
-      color: rgba(255, 255, 255, 0.92);
+      color: rgba(255, 255, 255, 0.94);
       text-decoration: none;
-      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.18);
+      text-shadow: 0 1px 12px rgba(0, 0, 0, 0.22);
       transition: opacity 0.18s ease;
     }
 
@@ -145,13 +145,13 @@
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border: 1px solid rgba(255, 255, 255, 0.18);
-      opacity: 0.48;
+      opacity: 0.45;
       transition: opacity 0.22s ease, background 0.22s ease;
     }
 
     .lab-pill:hover {
       opacity: 1;
-      background: rgba(14, 18, 32, 0.82);
+      background: rgba(14, 18, 32, 0.84);
     }
 
     .lab-pill a,
@@ -171,7 +171,7 @@
     .lab-pill a:hover,
     .lab-pill button:hover,
     .lab-pill button.active {
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.18);
     }
 
     .lab-sep {
@@ -192,12 +192,12 @@
       font-size: 11px;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.82);
-      background: rgba(15, 18, 28, 0.38);
+      color: rgba(255, 255, 255, 0.88);
+      background: rgba(15, 18, 28, 0.44);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      padding: 5px 13px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 5px 14px;
       border-radius: 999px;
       pointer-events: none;
       transition: opacity 0.35s ease;
@@ -205,17 +205,17 @@
   </style>
 </head>
 <body>
-  <!-- Back Layer: Dynamic Atmospheric Sky, Billowy Clouds, Setting Sun & Stars -->
+  <!-- Back Layer: Photographic Cloudscape + Descending Sun + Starfield -->
   <canvas id="sky-gl" aria-hidden="true"></canvas>
 
-  <!-- Middle Layer: Serif Headline nestled behind the central marble dome & spires -->
+  <!-- Middle Layer: Serif Headline sinking behind the central marble dome & spires -->
   <div class="word-stage" aria-live="polite">
     <div class="phase-word" id="word-din">din</div>
     <div class="phase-word" id="word-shaam" style="opacity:0">shaam</div>
     <div class="phase-word" id="word-raat" style="opacity:0">raat</div>
   </div>
 
-  <!-- Foreground Layer: Cutout & Dynamically Relit Badshahi Mosque -->
+  <!-- Foreground Layer: Photorealistic Cutout Badshahi Mosque (Day <-> Sunset <-> Night Plate) -->
   <canvas id="mosque-gl" aria-hidden="true"></canvas>
 
   <!-- Editorial Navigation Bar -->
@@ -233,7 +233,7 @@
     <a href="../">&larr; 2/10</a>
     <span class="lab-sep"></span>
     <button type="button" data-jump="0" class="active">din</button>
-    <button type="button" data-jump="0.52">shaam</button>
+    <button type="button" data-jump="0.54">shaam</button>
     <button type="button" data-jump="1">raat</button>
   </div>
 
@@ -271,12 +271,13 @@
       `;
 
       // =========================================================================
-      // SHADER 1: ATMOSPHERIC SKY + VOLUMETRIC CUMULUS CLOUDS + SUN + STARFIELD
+      // SHADER 1: REAL PHOTOGRAPHIC CUMULUS SKY + LIVE DESCENDING SUN + STARFIELD
       // =========================================================================
       const skyFs = `
         precision highp float;
         varying vec2 vUv;
 
+        uniform sampler2D uSkyTex;
         uniform vec2 uResolution;
         uniform float uScroll;
         uniform float uTime;
@@ -287,42 +288,19 @@
           return fract((p3.x + p3.y) * p3.z);
         }
 
-        float qnoise(vec2 p) {
-          vec2 i = floor(p);
-          vec2 f = fract(p);
-          vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-          return mix(
-            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-            u.y
-          );
-        }
-
-        float fbm(vec2 p) {
-          float v = 0.0;
-          float a = 0.52;
-          mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
-          for (int i = 0; i < 6; i++) {
-            v += a * qnoise(p);
-            p = rot * p * 2.04 + vec2(11.3, 23.7);
-            a *= 0.5;
-          }
-          return v;
-        }
-
-        // Crisp multi-scale pinpoint starfield for "raat"
+        // Crisp multi-magnitude pinpoint starfield for "raat"
         float starLayer(vec2 uv, float scale, float seed, float t) {
           vec2 gv = uv * scale;
           vec2 id = floor(gv);
           vec2 f = fract(gv) - 0.5;
           float h = hash(id + seed);
-          if (h < 0.925) return 0.0;
+          if (h < 0.922) return 0.0;
           vec2 offset = vec2(hash(id + 13.1), hash(id + 47.7)) - 0.5;
           float d = length(f - offset * 0.58);
-          float size = mix(0.038, 0.095, fract(h * 91.3));
-          float twinkle = 0.72 + 0.28 * sin(t * (1.6 + fract(h * 37.0) * 3.2) + h * 62.8);
+          float size = mix(0.036, 0.092, fract(h * 91.3));
+          float twinkle = 0.70 + 0.30 * sin(t * (1.5 + fract(h * 37.0) * 3.2) + h * 62.8);
           float brightness = smoothstep(size, 0.0, d) * twinkle;
-          return brightness * (0.45 + 0.75 * smoothstep(0.925, 0.999, h));
+          return brightness * (0.45 + 0.78 * smoothstep(0.922, 0.999, h));
         }
 
         void main() {
@@ -330,178 +308,156 @@
           vec2 p = vec2(vUv.x * aspect, vUv.y);
           float s = clamp(uScroll, 0.0, 1.0);
 
-          // Sun trajectory: starts upper-left (0.29, 0.22) in "din", descends behind left dome (0.37, 0.72) in "shaam"
-          vec2 sunUv = vec2(mix(0.285, 0.385, pow(s, 0.9)), mix(0.215, 0.78, pow(s, 1.05)));
+          // Sample real photographic sky & cumulus clouds with subtle parallax + slow wind drift
+          float driftX = sin(uTime * 0.035) * 0.012;
+          vec2 photoUv = clamp(
+            vec2(0.02 + vUv.x * 0.96 + driftX, 0.02 + vUv.y * 0.90 + s * 0.06),
+            0.002,
+            0.998
+          );
+          vec3 photo = texture2D(uSkyTex, photoUv).rgb;
+
+          // Extract real photographic cloud structure & luminance from sky-day.jpg!
+          // (Clear blue sky has high B-R ~0.48..0.72; real cumulus clouds have lower B-R & rich 3D shading)
+          float photoLum = dot(photo, vec3(0.299, 0.587, 0.114));
+          float blueSat  = photo.b - photo.r;
+
+          // Remove the baked upper-left sun hotspot (around 0.312, 0.218) as the live sun descends!
+          float bakedSunDist = length((photoUv - vec2(0.312, 0.218)) * vec2(aspect, 1.0));
+          float bakedSunZone = exp(-pow(bakedSunDist / 0.17, 2.0));
+
+          float cloudDensity = smoothstep(0.46, 0.08, blueSat) * (1.0 - bakedSunZone * smoothstep(0.05, 0.35, s) * 0.72);
+          float cloudDetail  = clamp((photoLum - 0.38) / 0.58, 0.0, 1.0);
+
+          // Live Setting Sun position: starts at the exact photographic sun (0.312, 0.218) in "din",
+          // and physically sets downward behind the left/central mosque domes as you scroll!
+          vec2 sunUv = vec2(mix(0.312, 0.395, pow(s, 0.92)), mix(0.218, 0.74, pow(s, 1.04)));
           vec2 sunP  = vec2(sunUv.x * aspect, sunUv.y);
           float sunDist = length(p - sunP);
 
-          // 1. Base Sky Gradient across 4 atmospheric keyframes:
-          //    k0 (0.00): Bright azure afternoon ("din")
-          //    k1 (0.48): Mauve-coral-golden sunset ("shaam")
-          //    k2 (0.72): Deep twilight indigo + crimson horizon afterglow ("early raat")
-          //    k3 (1.00): Deep starry midnight navy ("raat")
-          vec3 dayTop = vec3(0.11, 0.52, 0.82);
-          vec3 dayMid = vec3(0.42, 0.73, 0.92);
-          vec3 dayHor = vec3(0.82, 0.91, 0.97);
-          vec3 skyDay = mix(dayTop, dayMid, smoothstep(0.0, 0.48, vUv.y));
-          skyDay = mix(skyDay, dayHor, smoothstep(0.38, 0.88, vUv.y));
-          // Extra azure richness toward right sky, warm haze toward left sun (matches frame 00:04.750!)
-          skyDay = mix(skyDay, vec3(0.08, 0.48, 0.80), smoothstep(0.45, 1.0, vUv.x) * (1.0 - vUv.y * 0.65) * 0.55);
+          // 1. Clear-Sky Atmosphere Gradients for Dusk -> Twilight -> Starry Night
+          vec3 duskTop = vec3(0.31, 0.27, 0.40);
+          vec3 duskMid = vec3(0.64, 0.45, 0.53);
+          vec3 duskHor = vec3(0.97, 0.68, 0.43);
+          vec3 skyDusk = mix(duskTop, duskMid, smoothstep(0.0, 0.46, vUv.y));
+          skyDusk = mix(skyDusk, duskHor, smoothstep(0.34, 0.78, vUv.y));
 
-          vec3 duskTop = vec3(0.34, 0.30, 0.42);
-          vec3 duskMid = vec3(0.66, 0.48, 0.54);
-          vec3 duskHor = vec3(0.96, 0.70, 0.46);
-          vec3 skyDusk = mix(duskTop, duskMid, smoothstep(0.0, 0.45, vUv.y));
-          skyDusk = mix(skyDusk, duskHor, smoothstep(0.36, 0.82, vUv.y));
-
-          vec3 twiTop = vec3(0.10, 0.12, 0.23);
-          vec3 twiMid = vec3(0.29, 0.17, 0.29);
-          vec3 twiHor = vec3(0.55, 0.24, 0.30);
+          vec3 twiTop = vec3(0.08, 0.10, 0.21);
+          vec3 twiMid = vec3(0.26, 0.15, 0.27);
+          vec3 twiHor = vec3(0.52, 0.22, 0.28);
           vec3 skyTwi = mix(twiTop, twiMid, smoothstep(0.0, 0.48, vUv.y));
-          skyTwi = mix(skyTwi, twiHor, smoothstep(0.40, 0.82, vUv.y));
+          skyTwi = mix(skyTwi, twiHor, smoothstep(0.38, 0.80, vUv.y));
 
-          vec3 nightTop = vec3(0.055, 0.080, 0.165);
-          vec3 nightMid = vec3(0.105, 0.145, 0.245);
-          vec3 nightHor = vec3(0.185, 0.180, 0.255);
-          vec3 skyNight = mix(nightTop, nightMid, smoothstep(0.0, 0.52, vUv.y));
-          skyNight = mix(skyNight, nightHor, smoothstep(0.45, 0.88, vUv.y));
+          vec3 nightTop = vec3(0.045, 0.070, 0.150);
+          vec3 nightMid = vec3(0.090, 0.130, 0.230);
+          vec3 nightHor = vec3(0.160, 0.165, 0.245);
+          vec3 skyNight = mix(nightTop, nightMid, smoothstep(0.0, 0.54, vUv.y));
+          skyNight = mix(skyNight, nightHor, smoothstep(0.46, 0.88, vUv.y));
 
-          vec3 sky = skyDay;
-          sky = mix(sky, skyDusk,  smoothstep(0.08, 0.48, s));
-          sky = mix(sky, skyTwi,   smoothstep(0.48, 0.74, s));
-          sky = mix(sky, skyNight, smoothstep(0.72, 0.96, s));
+          // 2. Relight the REAL photographic cumulus clouds for Golden Hour ("shaam") & Twilight!
+          float sunProx = exp(-sunDist * 2.5);
+          // Dramatic slate-plum cloud shadows + warm coral-gold sunset cloud rims (matches video 00:05.750!)
+          vec3 duskCloudShadow = vec3(0.34, 0.27, 0.39);
+          vec3 duskCloudBody   = vec3(0.76, 0.49, 0.47);
+          vec3 duskCloudRim    = vec3(1.00, 0.80, 0.54);
+          vec3 duskCloud = mix(duskCloudShadow, duskCloudBody, smoothstep(0.12, 0.72, cloudDetail));
+          duskCloud = mix(duskCloud, duskCloudRim, clamp(smoothstep(0.62, 0.98, cloudDetail) * 0.65 + sunProx * 0.72, 0.0, 1.0));
+          vec3 fullDusk = mix(skyDusk, duskCloud, cloudDensity * 0.88);
 
-          // 2. Twinkling Starfield (fades in smoothly during twilight -> full night)
-          float starVis = smoothstep(0.56, 0.90, s) * smoothstep(0.82, 0.12, vUv.y);
-          if (starVis > 0.005) {
+          // Early "raat" crimson-violet twilight cloud wisps (matches video 00:06.500!)
+          vec3 twiCloud = mix(vec3(0.14, 0.11, 0.21), vec3(0.48, 0.20, 0.30), cloudDetail);
+          vec3 fullTwi  = mix(skyTwi, twiCloud, cloudDensity * 0.55);
+
+          // Full "raat" night: almost completely clear starry sky with ultra-faint nocturnal cloud depth
+          vec3 nightCloud = mix(nightTop, vec3(0.13, 0.16, 0.27), cloudDetail);
+          vec3 fullNight  = mix(skyNight, nightCloud, cloudDensity * 0.10);
+
+          // Blend seamlessly from 100% real daylight sky photograph ("din") -> Sunset -> Twilight -> Night
+          vec3 col = photo;
+          col = mix(col, fullDusk,  smoothstep(0.06, 0.46, s));
+          col = mix(col, fullTwi,   smoothstep(0.48, 0.74, s));
+          col = mix(col, fullNight, smoothstep(0.70, 0.95, s));
+
+          // 3. Live Descending Sun Bloom (supplements the photographic sun in "din" and sets behind the mosque in "shaam")
+          float liveSunWeight = smoothstep(0.05, 0.25, s) * (1.0 - smoothstep(0.56, 0.74, s));
+          if (liveSunWeight > 0.002) {
+            vec3 sCore = mix(vec3(1.0, 0.96, 0.86), vec3(1.0, 0.78, 0.44), smoothstep(0.15, 0.58, s));
+            vec3 sHalo = mix(vec3(1.0, 0.82, 0.56), vec3(0.98, 0.48, 0.22), smoothstep(0.15, 0.58, s));
+            float disc = exp(-pow(sunDist / 0.042, 1.7)) * 0.85;
+            float glow = exp(-sunDist * 3.8) * 0.58 + exp(-sunDist * 1.4) * 0.28;
+            col += (sCore * disc + sHalo * glow) * liveSunWeight;
+          }
+
+          // 4. Twinkling Pinpoint Starfield in "raat"
+          float starVis = smoothstep(0.55, 0.88, s) * smoothstep(0.78, 0.10, vUv.y);
+          if (starVis > 0.004) {
             vec2 sUv = vec2(vUv.x * aspect, vUv.y);
             float st = 0.0;
-            st += starLayer(sUv, 26.0, 1.7, uTime) * 1.15;
-            st += starLayer(sUv, 52.0, 9.3, uTime) * 0.80;
-            st += starLayer(sUv, 96.0, 21.4, uTime) * 0.48;
-            sky += vec3(0.94, 0.96, 1.0) * st * starVis;
+            st += starLayer(sUv, 25.0, 1.7, uTime) * 1.18;
+            st += starLayer(sUv, 50.0, 9.3, uTime) * 0.82;
+            st += starLayer(sUv, 94.0, 21.4, uTime) * 0.50;
+            col += vec3(0.94, 0.96, 1.0) * st * starVis;
           }
 
-          // 3. Physical Sun Disc & Soft Atmospheric Mie Scattering Bloom (diffused naturally, never a hard sticker!)
-          float sunVis = 1.0 - smoothstep(0.58, 0.76, s);
-          if (sunVis > 0.001) {
-            vec3 sunCoreCol = mix(vec3(1.0, 0.99, 0.95), vec3(1.0, 0.80, 0.46), smoothstep(0.15, 0.62, s));
-            vec3 sunHaloCol = mix(vec3(0.96, 0.95, 0.92), vec3(0.98, 0.56, 0.28), smoothstep(0.12, 0.60, s));
-            float sunDisc = exp(-pow(sunDist / 0.034, 1.65)) * 0.88;
-            float sunGlow = exp(-sunDist * 4.2) * 0.62 + exp(-sunDist * 1.45) * 0.32;
-            sky += (sunCoreCol * sunDisc + sunHaloCol * sunGlow) * sunVis;
-          }
-
-          // 4. Photographic Soft Billowy Cumulus Clouds dynamically lit by the Sun!
-          float cloudFadeNight = 1.0 - smoothstep(0.62, 0.92, s) * 0.90;
-          vec2 drift = vec2(uTime * 0.006, 0.0);
-          vec2 cUv = vec2(p.x * 1.25, vUv.y * 2.1) + drift;
-          float n1 = fbm(cUv);
-          float n2 = fbm(cUv * 2.3 - drift * 1.6 + vec2(4.2, 1.8));
-          float rawCloud = n1 * 0.68 + n2 * 0.32;
-
-          // Concentrate soft cumulus banks in upper/mid-left & center-right sky like video frame 00:04.750
-          float skyMask = smoothstep(0.86, 0.28, vUv.y) * smoothstep(0.0, 0.14, vUv.y);
-          float density = smoothstep(0.45, 0.78, rawCloud) * skyMask * cloudFadeNight;
-
-          if (density > 0.004) {
-            // Directional cloud normal estimate toward sun for 3D silver-lining & under-lighting!
-            vec2 toSun = normalize(sunP - p + vec2(0.0001));
-            float sampleTowardSun = fbm((cUv + toSun * 0.06));
-            float lightGrad = clamp((rawCloud - sampleTowardSun) * 3.2 + 0.55, 0.0, 1.0);
-            float forwardScatter = exp(-sunDist * 2.6) * sunVis;
-
-            // Day cloud lighting: crisp sunlit ivory-white tops + soft powder-blue undersides
-            vec3 cDayLit    = vec3(0.99, 0.98, 0.96);
-            vec3 cDayShadow = vec3(0.70, 0.81, 0.90);
-            vec3 cloudDay   = mix(cDayShadow, cDayLit, lightGrad) + vec3(0.18, 0.16, 0.12) * forwardScatter;
-
-            // Sunset ("shaam") cloud lighting: dusky mauve-violet tops + warm coral-gold glowing undersides!
-            vec3 cDuskShadow = vec3(0.42, 0.35, 0.46);
-            vec3 cDuskLit    = vec3(0.96, 0.66, 0.48);
-            vec3 cDuskGold   = vec3(1.00, 0.84, 0.58);
-            vec3 cloudDusk   = mix(cDuskShadow, cDuskLit, clamp(1.0 - lightGrad * 0.65 + (vUv.y * 0.45), 0.0, 1.0));
-            cloudDusk = mix(cloudDusk, cDuskGold, forwardScatter * 0.85);
-
-            // Twilight ("early raat") ruby-magenta cloud wisps
-            vec3 cloudTwi = mix(vec3(0.18, 0.14, 0.25), vec3(0.56, 0.22, 0.33), lightGrad * 0.8);
-
-            vec3 cloudCol = mix(cloudDay, cloudDusk, smoothstep(0.10, 0.48, s));
-            cloudCol = mix(cloudCol, cloudTwi, smoothstep(0.50, 0.76, s));
-
-            sky = mix(sky, clamp(cloudCol, 0.0, 1.0), density * 0.88);
-          }
-
-          gl_FragColor = vec4(clamp(sky, 0.0, 1.0), 1.0);
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
         }
       `;
 
       // =========================================================================
-      // SHADER 2: FOREGROUND CUTOUT BADSHAHI MOSQUE + GOLDEN ARCH & MINT DOME LIGHTS
+      // SHADER 2: PHOTOREALISTIC CUTOUT BADSHAHI MOSQUE (DAY PLATE <-> NIGHT PLATE)
       // =========================================================================
       const mosFs = `
         precision highp float;
         varying vec2 vUv;
 
         uniform sampler2D uDayTex;
+        uniform sampler2D uNightTex;
         uniform vec2 uResolution;
         uniform float uScroll;
 
-        // Soft glowing architectural arch portal light shape
-        float archLightShape(vec2 uv, float cx, float halfW, float yTop, float yBot) {
-          if (uv.y < yTop - 0.02 || uv.y > yBot + 0.01) return 0.0;
-          float dx = abs(uv.x - cx) / halfW;
-          // Pointed Mughal ogee arch tapering near yTop
-          float hFrac = clamp((uv.y - yTop) / max(0.001, yBot - yTop), 0.0, 1.0);
-          float archProfile = mix(0.15, 1.0, pow(hFrac, 0.48));
-          float horiz = smoothstep(archProfile + 0.22, archProfile - 0.28, dx);
-          float vert  = smoothstep(yTop - 0.006, yTop + 0.025, uv.y) * smoothstep(yBot + 0.006, yBot - 0.006, uv.y);
-          // Brightest near the floor uplight, glowing upward into the vault
-          float floorBoost = mix(0.62, 1.25, pow(hFrac, 1.2));
-          return horiz * vert * floorBoost;
-        }
-
-        // Elliptical soft floodlight mask for each of the 3 marble domes
-        float domeSpot(vec2 uv, vec2 center, vec2 radii) {
-          vec2 d = (uv - center) / radii;
-          float r2 = dot(d, d);
-          return smoothstep(1.15, 0.15, r2);
-        }
-
         void main() {
+          float s = clamp(uScroll, 0.0, 1.0);
           float viewAspect = uResolution.x / max(1.0, uResolution.y);
-          float imgAspect = 1344.0 / 756.0; // 1.7778
+          float imgAspect  = 1344.0 / 756.0;
 
-          // Frame the monument symmetrically across the full width (outer minarets at ~5.5% and ~94.5%)
-          // anchored cleanly to the bottom forecourt edge, matching the video framing 1:1!
-          float zoom = 1.22;
+          // Monumental framing matching the video (outer minarets near ~4% & ~96%, central dome up to ~37% from top!)
+          // Plus subtle foreground 3D camera-tilt parallax as you scroll!
+          float zoom = mix(1.29, 1.335, s);
           float scaleX = 1.0 / zoom;
           float scaleY = (imgAspect / viewAspect) / zoom;
 
-          // Keep domes comfortably in lower ~56% even on very wide screens
-          if (scaleY > 0.96) {
-            float fix = 0.96 / scaleY;
+          // On ultra-wide screens, keep central finial comfortably visible
+          if (scaleY > 1.10) {
+            float fix = 1.10 / scaleY;
             scaleY *= fix;
             scaleX *= fix;
           }
 
-          vec2 imgUv = vec2(
+          float parallaxY = mix(0.996, 0.986, s);
+          vec2 dayUv = vec2(
             0.5 + (vUv.x - 0.5) * scaleX,
-            0.992 - (1.0 - vUv.y) * scaleY
+            parallaxY - (1.0 - vUv.y) * scaleY
           );
 
-          if (imgUv.x < 0.0 || imgUv.x > 1.0 || imgUv.y < 0.0 || imgUv.y > 1.0) {
+          if (dayUv.x < 0.0 || dayUv.x > 1.0 || dayUv.y < 0.0 || dayUv.y > 1.0) {
             gl_FragColor = vec4(0.0);
             return;
           }
 
-          vec3 raw = texture2D(uDayTex, imgUv).rgb;
+          // Sub-pixel measured affine registration aligning mosque-night.jpg to mosque-day.jpg (<0.5px error!)
+          vec2 nightUv = clamp(
+            vec2(0.5 + (dayUv.x - 0.5) * 1.0049, dayUv.y - 0.0030),
+            0.0,
+            1.0
+          );
 
-          // 1. Broadcast Chroma Key against #38b4fd sky (RGB 0.220, 0.706, 0.992)
-          //    Runs all the way to y=1.0 so far-left/right sky slivers above the dipped forecourt key out 100%!
-          float blueExcess = raw.b - max(raw.r * 0.98, raw.g * 0.63);
-          float skyDist = distance(raw, vec3(0.220, 0.706, 0.992));
-          float alpha = smoothstep(0.34, 0.12, blueExcess) * smoothstep(0.07, 0.24, skyDist);
+          vec3 rawDay   = texture2D(uDayTex, dayUv).rgb;
+          vec3 rawNight = texture2D(uNightTex, nightUv).rgb;
+
+          // Master Architectural Alpha Cutout from mosque-day.jpg's #38b4fd chroma sky
+          float blueExcess = rawDay.b - max(rawDay.r * 0.98, rawDay.g * 0.63);
+          float skyDist    = distance(rawDay, vec3(0.220, 0.706, 0.992));
+          float alpha      = smoothstep(0.34, 0.12, blueExcess) * smoothstep(0.07, 0.24, skyDist);
 
           if (alpha < 0.004) {
             gl_FragColor = vec4(0.0);
@@ -509,103 +465,37 @@
           }
 
           // Clean chroma despill on 1px anti-aliased dome/finial silhouette edges
-          vec3 clean = raw;
+          vec3 dayClean = rawDay;
           if (alpha < 0.99) {
-            float capB = mix(clean.g, clean.r, 0.45) * 1.02;
-            clean.b = min(clean.b, capB);
+            float capB = mix(dayClean.g, dayClean.r, 0.45) * 1.02;
+            dayClean.b = min(dayClean.b, capB);
           }
 
-          float s = clamp(uScroll, 0.0, 1.0);
-          float lum = dot(clean, vec3(0.299, 0.587, 0.114));
-
-          // 2. Daylight -> Golden Hour ("shaam") Sunset Relighting
-          float sunsetPhase = sin(clamp((s - 0.08) / 0.62, 0.0, 1.0) * 3.14159);
-          // Warm low-angle golden sunlight from left-center setting sun
-          float leftSunGrad = mix(1.16, 0.88, imgUv.x);
-          vec3 sunsetGrade = clean * mix(vec3(1.0), vec3(1.14, 0.82, 0.58) * leftSunGrad, sunsetPhase * 0.85);
-
-          // 3. Dusk -> Night ("raat") Architectural Floodlights
-          float nightAmt  = smoothstep(0.42, 0.82, s);
-          float lightsOn  = smoothstep(0.44, 0.76, s); // Floodlights power on during late "shaam"!
-          float domesOn   = smoothstep(0.48, 0.80, s);
-
-          // Base nocturnal ambient darkened monument (preserving full photographic carving detail)
-          vec3 nightBase = clean * vec3(0.24, 0.20, 0.24);
-
-          // Warm golden architectural facade grazing uplight from ground level (y=0.95 upward)
-          float facadeUplight = exp(-max(0.0, 0.952 - imgUv.y) * 7.2) * smoothstep(0.965, 0.945, imgUv.y);
-          // Highlight sandstone piers & carved reliefs around central pishtaq & wings
-          nightBase += clean * vec3(1.10, 0.72, 0.28) * facadeUplight * 0.88;
-
-          // (A) Silky Pale Mint-Emerald Floodlights on the 3 Large Fluted Marble Domes + 2 Minaret Domes!
-          //     Wide marble threshold keeps the entire dome surface silky-smooth (zero blotches)
-          //     while excluding red-sandstone merlons & turret spires in front (R - G > 0.24)!
-          float marbleness = smoothstep(0.27, 0.13, clean.r - clean.g) * smoothstep(0.18, 0.34, lum);
-          float dCenter = domeSpot(imgUv, vec2(0.5000, 0.575), vec2(0.080, 0.118));
-          float dLeft   = domeSpot(imgUv, vec2(0.3162, 0.675), vec2(0.066, 0.102));
-          float dRight  = domeSpot(imgUv, vec2(0.6830, 0.675), vec2(0.066, 0.102));
-          float dMinL   = domeSpot(imgUv, vec2(0.1430, 0.585), vec2(0.025, 0.034));
-          float dMinR   = domeSpot(imgUv, vec2(0.8570, 0.585), vec2(0.025, 0.034));
-          float domeMask = clamp(dCenter + dLeft + dRight + (dMinL + dMinR) * 0.65, 0.0, 1.0) * marbleness;
-
-          // Smooth uplight gradient (warm ivory-mint at dome base -> soft seafoam-mint toward crown)
-          float smoothDomeShade = mix(0.68, 1.08, smoothstep(0.35, 0.85, lum));
-          vec3 mintFlood = mix(vec3(0.56, 0.89, 0.75), vec3(0.82, 0.99, 0.90), smoothstep(0.45, 0.82, lum)) * smoothDomeShade;
-          vec3 nightLit = mix(nightBase, mintFlood, domeMask * domesOn * 0.94);
-
-          // (B) Warm Incandescent Golden Interior Uplights inside all 10 Side Arches + Central Pishtaq!
-          float sideArches = 0.0;
-          // Left wing 5 measured arch centers
-          sideArches += archLightShape(imgUv, 0.197, 0.016, 0.852, 0.947);
-          sideArches += archLightShape(imgUv, 0.243, 0.017, 0.852, 0.947);
-          sideArches += archLightShape(imgUv, 0.291, 0.017, 0.852, 0.947);
-          sideArches += archLightShape(imgUv, 0.340, 0.017, 0.852, 0.947);
-          sideArches += archLightShape(imgUv, 0.388, 0.017, 0.852, 0.947);
-          // Right wing 5 measured arch centers
-          sideArches += archLightShape(imgUv, 0.612, 0.017, 0.852, 0.947);
-          sideArches += archLightShape(imgUv, 0.661, 0.017, 0.852, 0.947);
-          sideArches += archLightShape(imgUv, 0.709, 0.017, 0.852, 0.947);
-          sideArches += archLightShape(imgUv, 0.757, 0.017, 0.852, 0.947);
-          sideArches += archLightShape(imgUv, 0.803, 0.016, 0.852, 0.947);
-
-          // Dark interior recess pixels catch the bright warm incandescent floodlight,
-          // while brighter red-sandstone arch frames stay crisply defined around them!
-          float darkInterior = smoothstep(0.36, 0.10, lum);
-          float archGlow = clamp(sideArches, 0.0, 1.3) * mix(0.28, 1.0, darkInterior);
-          vec3 warmBulb = mix(vec3(0.98, 0.66, 0.22), vec3(1.0, 0.96, 0.78), clamp(archGlow, 0.0, 1.0));
-          nightLit += warmBulb * archGlow * lightsOn * 0.95;
-
-          // Grand Central Pishtaq Vault Uplight + Inner Sanctuary Archway Glow
-          float centralVault = archLightShape(imgUv, 0.500, 0.052, 0.705, 0.947);
-          float centralDoor  = archLightShape(imgUv, 0.500, 0.022, 0.848, 0.947);
-          nightLit += clean * vec3(2.2, 1.50, 0.68) * centralVault * lightsOn * 0.82;
-          nightLit += vec3(1.0, 0.88, 0.54) * centralDoor * darkInterior * lightsOn * 0.78;
-
-          // Outer Minaret Top Chhatri Pavilion Warm Lantern Glow
-          float pavL = archLightShape(imgUv, 0.143, 0.016, 0.608, 0.648);
-          float pavR = archLightShape(imgUv, 0.857, 0.016, 0.608, 0.648);
-          nightLit += vec3(1.0, 0.80, 0.38) * (pavL + pavR) * lightsOn * 0.72;
-
-          // Bright warm uplight hotspots at the base of the sandstone piers (y ~ 0.946)
-          float baseLine = exp(-pow((imgUv.y - 0.946) / 0.0055, 2.0)) *
-                           smoothstep(0.13, 0.16, imgUv.x) * smoothstep(0.87, 0.84, imgUv.x);
-          float pierPattern = 0.55 + 0.45 * cos((imgUv.x - 0.5) * 130.0);
-          nightLit += vec3(1.0, 0.88, 0.56) * baseLine * pierPattern * lightsOn * 0.55;
-
-          // (C) Soft Vertical Golden Floodlight Reflections across the Sandstone Forecourt (y > 0.952)
-          if (imgUv.y > 0.950) {
-            float courtFade = exp(-(imgUv.y - 0.950) * 34.0);
-            float refl = 0.0;
-            refl += exp(-pow((imgUv.x - 0.500) / 0.055, 2.0)) * 0.65;
-            refl += exp(-pow((imgUv.x - 0.292) / 0.115, 2.0)) * (0.55 + 0.45 * sin(imgUv.x * 130.0)) * 0.52;
-            refl += exp(-pow((imgUv.x - 0.708) / 0.115, 2.0)) * (0.55 + 0.45 * sin(imgUv.x * 130.0)) * 0.52;
-            nightLit += vec3(0.98, 0.76, 0.36) * courtFade * refl * lightsOn * 0.68;
+          // Guard against any 1px dark-sky peek on mosque-night.jpg along outer edges
+          vec3 nightClean = rawNight;
+          float isNightSky = step(0.035, rawNight.b - rawNight.r) * step(rawNight.g, rawNight.b - 0.02) * (1.0 - step(0.95, dayUv.y));
+          if (isNightSky > 0.5) {
+            nightClean = dayClean * vec3(0.30, 0.25, 0.28);
           }
 
-          // Master blend from sunlit/sunset plate -> illuminated night plate
-          vec3 finalCol = mix(sunsetGrade, nightLit, nightAmt);
+          // Warm Golden-Hour ("shaam") Sunset Grade on the Daylight Plate (peaks at s ~ 0.36)
+          float sunsetWave = sin(clamp((s - 0.04) / 0.58, 0.0, 1.0) * 3.14159);
+          float leftWarmth = mix(1.16, 0.90, dayUv.x);
+          vec3 daySunset = dayClean * mix(vec3(1.0), vec3(1.14, 0.82, 0.58) * leftWarmth, sunsetWave * 0.88);
 
-          // Premultiplied alpha output
+          // Crossfade into the Photorealistic Night Floodlit Plate:
+          // Warm golden interior arches & mint-emerald domes switch ON during "shaam" (s = 0.35 -> 0.68)
+          float nightMix = smoothstep(0.35, 0.68, s);
+
+          // Subtle warm golden vault uplight on the carved upper central pishtaq ceiling + night brilliance
+          float fullNightBoost = smoothstep(0.45, 0.88, s);
+          float vaultX = smoothstep(0.052, 0.012, abs(dayUv.x - 0.500));
+          float vaultY = smoothstep(0.685, 0.745, dayUv.y) * smoothstep(0.885, 0.820, dayUv.y);
+          vec3 nightEnhanced = nightClean * mix(vec3(1.0), vec3(1.06, 1.07, 1.04), fullNightBoost);
+          nightEnhanced += dayClean * vec3(1.25, 0.78, 0.30) * (vaultX * vaultY) * fullNightBoost * 0.75;
+
+          vec3 finalCol = mix(daySunset, nightEnhanced, nightMix);
+
           gl_FragColor = vec4(clamp(finalCol, 0.0, 1.0) * alpha, alpha);
         }
       `;
@@ -639,40 +529,65 @@
         return p;
       }
 
+      function createTex(gl, fallbackRgba) {
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(
+          gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+          new Uint8Array(fallbackRgba)
+        );
+        return t;
+      }
+
       const skyProg = buildProg(skyGl, vsCommon, skyFs);
       const skyU = {
+        uSkyTex: skyGl.getUniformLocation(skyProg, "uSkyTex"),
         uResolution: skyGl.getUniformLocation(skyProg, "uResolution"),
         uScroll: skyGl.getUniformLocation(skyProg, "uScroll"),
         uTime: skyGl.getUniformLocation(skyProg, "uTime")
       };
+      const skyTex = createTex(skyGl, [45, 145, 220, 255]);
+
+      const skyImg = new Image();
+      skyImg.onload = () => {
+        skyGl.bindTexture(skyGl.TEXTURE_2D, skyTex);
+        skyGl.texImage2D(skyGl.TEXTURE_2D, 0, skyGl.RGBA, skyGl.RGBA, skyGl.UNSIGNED_BYTE, skyImg);
+      };
+      skyImg.src = "./sky-day.jpg";
 
       const mosProg = buildProg(mosGl, vsCommon, mosFs);
       const mosU = {
         uDayTex: mosGl.getUniformLocation(mosProg, "uDayTex"),
+        uNightTex: mosGl.getUniformLocation(mosProg, "uNightTex"),
         uResolution: mosGl.getUniformLocation(mosProg, "uResolution"),
         uScroll: mosGl.getUniformLocation(mosProg, "uScroll")
       };
 
-      const dayTex = mosGl.createTexture();
-      mosGl.bindTexture(mosGl.TEXTURE_2D, dayTex);
-      mosGl.texParameteri(mosGl.TEXTURE_2D, mosGl.TEXTURE_WRAP_S, mosGl.CLAMP_TO_EDGE);
-      mosGl.texParameteri(mosGl.TEXTURE_2D, mosGl.TEXTURE_WRAP_T, mosGl.CLAMP_TO_EDGE);
-      mosGl.texParameteri(mosGl.TEXTURE_2D, mosGl.TEXTURE_MIN_FILTER, mosGl.LINEAR);
-      mosGl.texParameteri(mosGl.TEXTURE_2D, mosGl.TEXTURE_MAG_FILTER, mosGl.LINEAR);
-      // 1x1 transparent placeholder until image loads
-      mosGl.texImage2D(
-        mosGl.TEXTURE_2D, 0, mosGl.RGBA, 1, 1, 0, mosGl.RGBA, mosGl.UNSIGNED_BYTE,
-        new Uint8Array([56, 180, 253, 255])
-      );
+      const dayTex = createTex(mosGl, [56, 180, 253, 255]);
+      const nightTex = createTex(mosGl, [14, 20, 40, 255]);
 
-      let texLoaded = false;
-      const img = new Image();
-      img.onload = () => {
+      let dayReady = false;
+      let nightReady = false;
+
+      const dayImg = new Image();
+      dayImg.onload = () => {
         mosGl.bindTexture(mosGl.TEXTURE_2D, dayTex);
-        mosGl.texImage2D(mosGl.TEXTURE_2D, 0, mosGl.RGBA, mosGl.RGBA, mosGl.UNSIGNED_BYTE, img);
-        texLoaded = true;
+        mosGl.texImage2D(mosGl.TEXTURE_2D, 0, mosGl.RGBA, mosGl.RGBA, mosGl.UNSIGNED_BYTE, dayImg);
+        dayReady = true;
       };
-      img.src = "./mosque-day.jpg";
+      dayImg.src = "./mosque-day.jpg";
+
+      const nightImg = new Image();
+      nightImg.onload = () => {
+        mosGl.bindTexture(mosGl.TEXTURE_2D, nightTex);
+        mosGl.texImage2D(mosGl.TEXTURE_2D, 0, mosGl.RGBA, mosGl.RGBA, mosGl.UNSIGNED_BYTE, nightImg);
+        nightReady = true;
+      };
+      nightImg.src = "./mosque-night.jpg";
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -686,7 +601,6 @@
       window.addEventListener("resize", resize);
       resize();
 
-      // Smooth damped scroll interpolation + word crossfade choreography
       let targetScroll = 0;
       let smoothScroll = 0;
 
@@ -698,7 +612,6 @@
       readScroll();
       smoothScroll = targetScroll;
 
-      // Quick jump buttons in top-center pill ("din" / "shaam" / "raat")
       jumpBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
           const frac = parseFloat(btn.dataset.jump || "0");
@@ -707,31 +620,40 @@
         });
       });
 
-      function bandWeight(s, lowIn, highIn, lowOut, highOut) {
-        const fadeIn = highIn > lowIn ? Math.min(1, Math.max(0, (s - lowIn) / (highIn - lowIn))) : 1;
-        const fadeOut = highOut > lowOut ? 1 - Math.min(1, Math.max(0, (s - lowOut) / (highOut - lowOut))) : 1;
-        // Smoothstep ease
-        const e1 = fadeIn * fadeIn * (3 - 2 * fadeIn);
-        const e2 = fadeOut * fadeOut * (3 - 2 * fadeOut);
-        return e1 * e2;
+      function smoothstep(a, b, x) {
+        const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+        return t * t * (3 - 2 * t);
       }
 
+      function bandWeight(s, lowIn, highIn, lowOut, highOut) {
+        const fIn  = highIn > lowIn ? smoothstep(lowIn, highIn, s) : 1;
+        const fOut = highOut > lowOut ? 1 - smoothstep(lowOut, highOut, s) : 1;
+        return fIn * fOut;
+      }
+
+      // True 3D Sinking Parallax: Each word physically descends behind the central dome & spires as you scroll!
       function updateTypography(s) {
-        const wDin   = bandWeight(s, -0.1, 0.0, 0.25, 0.39);
-        const wShaam = bandWeight(s, 0.27, 0.41, 0.59, 0.73);
-        const wRaat  = bandWeight(s, 0.61, 0.75, 1.1, 1.2);
+        const wDin   = bandWeight(s, -0.1, 0.0, 0.24, 0.38);
+        const wShaam = bandWeight(s, 0.26, 0.40, 0.60, 0.74);
+        const wRaat  = bandWeight(s, 0.62, 0.76, 1.1, 1.2);
 
+        // "din": starts nestled right behind the central dome crown (+14px) and sinks deep (+108px) behind the dome
+        const yDin = 14 + smoothstep(0.0, 0.38, s) * 94;
         wordDin.style.opacity = wDin.toFixed(3);
-        wordDin.style.transform = `translate3d(-50%, ${(s * 26).toFixed(1)}px, 0)`;
+        wordDin.style.transform = `translate3d(-50%, ${yDin.toFixed(1)}px, 0)`;
 
+        // "shaam": emerges slightly above (-18px) and sinks (+86px) right behind the central dome & turret spires!
+        const yShaam = -18 + smoothstep(0.26, 0.74, s) * 104;
         wordShaam.style.opacity = wShaam.toFixed(3);
-        wordShaam.style.transform = `translate3d(-50%, ${((0.5 - s) * -22).toFixed(1)}px, 0)`;
-        wordShaam.style.color = "#fff7ee";
+        wordShaam.style.transform = `translate3d(-50%, ${yShaam.toFixed(1)}px, 0)`;
+        wordShaam.style.color = "#fff8ef";
 
+        // "raat": emerges in the starry night sky (-24px) and settles (+22px) right behind the glowing mint dome!
+        const yRaat = -24 + smoothstep(0.62, 1.0, s) * 46;
         wordRaat.style.opacity = wRaat.toFixed(3);
-        wordRaat.style.transform = `translate3d(-50%, ${((1.0 - s) * 18).toFixed(1)}px, 0)`;
+        wordRaat.style.transform = `translate3d(-50%, ${yRaat.toFixed(1)}px, 0)`;
 
-        scrollCue.style.opacity = s > 0.08 ? "0" : "1";
+        scrollCue.style.opacity = s > 0.06 ? "0" : "1";
 
         const activeIdx = s < 0.34 ? 0 : s < 0.67 ? 1 : 2;
         jumpBtns.forEach((b, idx) => b.classList.toggle("active", idx === activeIdx));
@@ -747,21 +669,29 @@
 
         updateTypography(smoothScroll);
 
-        // Render Sky + Clouds + Sun + Stars
+        // 1. Render Photographic Sky + Live Setting Sun + Stars
         skyGl.useProgram(skyProg);
+        skyGl.activeTexture(skyGl.TEXTURE0);
+        skyGl.bindTexture(skyGl.TEXTURE_2D, skyTex);
+        skyGl.uniform1i(skyU.uSkyTex, 0);
         skyGl.uniform2f(skyU.uResolution, skyCanvas.width, skyCanvas.height);
         skyGl.uniform1f(skyU.uScroll, smoothScroll);
         skyGl.uniform1f(skyU.uTime, elapsed);
         skyGl.drawArrays(skyGl.TRIANGLES, 0, 6);
 
-        // Render Cutout & Dynamically Relit Badshahi Mosque
+        // 2. Render Photorealistic Cutout Badshahi Mosque (Day <-> Sunset <-> Night Plate)
         mosGl.clearColor(0, 0, 0, 0);
         mosGl.clear(mosGl.COLOR_BUFFER_BIT);
-        if (texLoaded) {
+        if (dayReady) {
           mosGl.useProgram(mosProg);
           mosGl.activeTexture(mosGl.TEXTURE0);
           mosGl.bindTexture(mosGl.TEXTURE_2D, dayTex);
           mosGl.uniform1i(mosU.uDayTex, 0);
+
+          mosGl.activeTexture(mosGl.TEXTURE1);
+          mosGl.bindTexture(mosGl.TEXTURE_2D, nightReady ? nightTex : dayTex);
+          mosGl.uniform1i(mosU.uNightTex, 1);
+
           mosGl.uniform2f(mosU.uResolution, mosqueCanvas.width, mosqueCanvas.height);
           mosGl.uniform1f(mosU.uScroll, smoothScroll);
           mosGl.drawArrays(mosGl.TRIANGLES, 0, 6);
